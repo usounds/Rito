@@ -84,6 +84,34 @@ test.describe('Private Bookmark (Space) E2E', () => {
     await expect(page).toHaveURL(/.*\/my\/bookmark\?isPrivate=true/, { timeout: 15000 });
   });
 
+  test('should allow saving private bookmark even if domain is in blacklist', async ({ page }) => {
+    await page.goto('/ja/bookmark/register');
+
+    // ブラックリスト対象のURLを入力
+    const urlInput = page.getByLabel('URL', { exact: false });
+    await urlInput.fill('https://blocked.example.com/item/1');
+
+    // タイトルを入力
+    await page.fill('input[placeholder="リト"]', 'ブラックリスト対象だが非公開');
+
+    // 公開のまま登録を試みるとエラーになることを確認
+    const submitButton = page.getByRole('button', { name: '登録', exact: true });
+    await expect(submitButton).toBeEnabled({ timeout: 10000 });
+    await submitButton.click();
+    await expect(page.getByText('このドメインはブックマークできません')).toBeVisible();
+
+    // 「自分のみに保存」スイッチをONにするとエラーが消え、プライベート保存できることを確認
+    const privateSwitch = page.getByLabel('自分のみに保存', { exact: false });
+    await privateSwitch.check();
+    await expect(page.getByText('このドメインはブックマークできません')).not.toBeVisible();
+
+    // 登録ボタンをクリック
+    await submitButton.click();
+
+    // 保存完了後にマイブックマーク画面（?isPrivate=true）にリダイレクトされることを確認
+    await expect(page).toHaveURL(/.*\/my\/bookmark\?isPrivate=true/, { timeout: 15000 });
+  });
+
   test('should load and edit an existing private bookmark via URL', async ({ page }) => {
     const spaceAturi = 'at://did:plc:testuser/space/blue.rito.space.bookmark/self/did:plc:testuser/blue.rito.private.feed.bookmark/testrkey1';
     await page.goto(`/ja/bookmark/register?aturi=${encodeURIComponent(spaceAturi)}&returnTo=%2Fja%2Fmy%2Fbookmark&isPrivate=true`);

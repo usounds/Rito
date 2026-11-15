@@ -429,7 +429,7 @@ export default function RegistBookmarkPage() {
             setIsSubmit(false)
             return;
         }
-        if (url.startsWith('https://')) {
+        if (!isPrivate && url.startsWith('https://')) {
             const urlLocal = new URL(url)
             const domain = urlLocal.hostname
             const res = await fetch(`/api/checkDomain?domain=${encodeURIComponent(domain)}`)
@@ -1070,7 +1070,11 @@ export default function RegistBookmarkPage() {
                                                     checked={isPrivate}
                                                     color="indigo"
                                                     onChange={(e) => {
-                                                        setIsPrivate(e.currentTarget.checked);
+                                                        const checked = e.currentTarget.checked;
+                                                        setIsPrivate(checked);
+                                                        if (checked && urlError === messages.create?.error?.blockUrl) {
+                                                            setUrlError(null);
+                                                        }
                                                     }}
                                                 />
                                             )}

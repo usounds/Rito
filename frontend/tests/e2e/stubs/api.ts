@@ -55,6 +55,18 @@ export async function setupApiStubs(page: Page) {
     });
   });
 
+  // Mock /api/checkDomain
+  await page.route('**/api/checkDomain?*', async (route) => {
+    const url = new URL(route.request().url());
+    const domain = url.searchParams.get('domain');
+    const isBlocked = domain?.includes('blocked') ?? false;
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ result: isBlocked }),
+    });
+  });
+
   // Mock /xrpc/blue.rito.feed.getLatestBookmarkTag
   await page.route('**/xrpc/blue.rito.feed.getLatestBookmarkTag', async (route) => {
     await route.fulfill({

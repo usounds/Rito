@@ -2,15 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getOAuthClient } from '@/logic/HandleOauthClientNode'
 import { prisma } from '@/logic/HandlePrismaClient'
 import { Agent } from "@atproto/api";
-import crypto from "crypto";
-
-const COOKIE_SECRET = process.env.COOKIE_SECRET || "secret";
-
-function signDid(did: string) {
-  const hmac = crypto.createHmac("sha256", COOKIE_SECRET);
-  hmac.update(did);
-  return `${did}.${hmac.digest("hex")}`;
-}
+import { signDid } from '@/logic/signedDid';
 
 export async function GET(req: NextRequest) {
   const url = new URL(req.url);

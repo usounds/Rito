@@ -3,25 +3,7 @@ import { NodeOAuthClient, NodeSavedState, NodeSavedSession } from '@atproto/oaut
 import { JoseKey } from '@atproto/jwk-jose'
 import { prisma } from '@/logic/HandlePrismaClient'
 import { SCOPE, ALL_SCOPES } from "@/type/OauthConstants"
-import crypto from "crypto"
-
-const COOKIE_SECRET = process.env.COOKIE_SECRET || "secret"
-
-export function verifySignedDid(signedDid: string): string | null {
-  const index = signedDid.lastIndexOf(".")
-  if (index === -1) return null
-
-  const did = signedDid.slice(0, index)
-  const signature = signedDid.slice(index + 1)
-
-  if (!did || !signature) return null
-
-  const hmac = crypto.createHmac("sha256", COOKIE_SECRET)
-  hmac.update(did)
-  const expected = hmac.digest("hex")
-
-  return expected === signature ? did : null
-}
+export { verifySignedDid } from './signedDid'
 
 export async function getOAuthClient() {
   const key1 = await JoseKey.fromImportable(process.env.OAUTH_PRIVATE_JWK || '', 'key1')

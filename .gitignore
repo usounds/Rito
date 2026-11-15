@@ -5,3 +5,9 @@
 
 # antigravity
 .antigravitycli/
+
+# Local CI SSH keys
+rito_tangled_ci
+rito_tangled_ci.pub
+
+.serena/

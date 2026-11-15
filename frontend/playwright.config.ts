@@ -1,4 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
+
+// macOS 27 protects the regular Firefox app-data directory even when -profile
+// points elsewhere. Keep browser bookkeeping inside disposable E2E output.
+const firefoxAppData = fileURLToPath(new URL('./test-results/.firefox-app-data/', import.meta.url));
+const firefoxLocalAppData = fileURLToPath(new URL('./test-results/.firefox-local-app-data/', import.meta.url));
 
 const E2E_BASE_URL = 'http://localhost:4601';
 const E2E_DATABASE_URL = 'postgresql://postgres:test@localhost:5433/rito_test';
@@ -37,7 +43,18 @@ export default defineConfig({
 
     {
       name: 'firefox',
-      use: { ...devices['Desktop Firefox'] },
+      use: {
+        ...devices['Desktop Firefox'],
+        ...(process.platform === 'darwin' ? {
+          launchOptions: {
+            env: {
+              ...process.env,
+              MOZ_APP_DATA: firefoxAppData,
+              MOZ_LOCAL_APP_DATA: firefoxLocalAppData,
+            },
+          },
+        } : {}),
+      },
     },
 
     {

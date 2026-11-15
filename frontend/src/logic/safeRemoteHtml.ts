@@ -57,9 +57,9 @@ function isBlockedIpv6(address: string): boolean {
     return true;
   }
 
-  // Reject the entire IPv4-mapped range, including hexadecimal forms such as
-  // ::ffff:7f00:1, so private IPv4 destinations cannot bypass textual checks.
-  return normalized.startsWith('::ffff:');
+  // Allow global unicast only; exclude IPv4 transition ranges as well.
+  // This also rejects mapped IPv4 addresses, including hexadecimal forms.
+  return !/^[23][0-9a-f]{3}:/.test(normalized) || normalized.startsWith('2002:') || normalized.startsWith('2001:0:');
 }
 
 export function isPublicIpAddress(address: string): boolean {
@@ -130,7 +130,7 @@ export function createPinnedRequestOptions(
     path: `${url.pathname}${url.search}`,
     method: 'GET',
     headers: {
-      accept: 'text/html,application/xhtml+xml;q=0.9',
+      accept: '*/*',
       host: url.host,
       'user-agent': 'Rito OGP Fetcher/1.0',
     },
@@ -140,7 +140,7 @@ export function createPinnedRequestOptions(
   };
 }
 
-function requestHtml(url: URL, pinned: { address: string; family: 4 | 6 }): Promise<{
+function requestBytes(url: URL, pinned: { address: string; family: 4 | 6 }, maxBytes = MAX_HTML_BYTES, timeoutMs = REQUEST_TIMEOUT_MS): Promise<{
   statusCode: number;
   headers: http.IncomingHttpHeaders;
   body: Buffer;
@@ -151,7 +151,7 @@ function requestHtml(url: URL, pinned: { address: string; family: 4 | 6 }): Prom
       createPinnedRequestOptions(url, pinned),
       (res) => {
         const declaredLength = Number(res.headers['content-length'] || 0);
-        if (declaredLength > MAX_HTML_BYTES) {
+        if (declaredLength > maxBytes) {
           res.destroy();
           reject(new SafeRemoteHtmlError('Remote response is too large', 413));
           return;
@@ -161,7 +161,7 @@ function requestHtml(url: URL, pinned: { address: string; family: 4 | 6 }): Prom
         let receivedBytes = 0;
         res.on('data', (chunk: Buffer) => {
           receivedBytes += chunk.length;
-          if (receivedBytes > MAX_HTML_BYTES) {
+          if (receivedBytes > maxBytes) {
             res.destroy(new SafeRemoteHtmlError('Remote response is too large', 413));
             return;
           }
@@ -178,44 +178,53 @@ function requestHtml(url: URL, pinned: { address: string; family: 4 | 6 }): Prom
       },
     );
 
-    req.setTimeout(REQUEST_TIMEOUT_MS, () => {
+    const timer = setTimeout(() => {
       req.destroy(new SafeRemoteHtmlError('Remote request timed out', 504));
-    });
+    }, timeoutMs);
+    req.on('close', () => clearTimeout(timer));
     req.on('error', reject);
     req.end();
   });
 }
 
-export async function fetchSafeRemoteHtml(
+// A single deadline covers DNS, redirects and the full response body.
+export async function fetchSafeRemoteBytes(
   rawUrl: string,
-  redirectCount = 0,
-): Promise<{ html: string; finalUrl: string }> {
-  const url = parseRemoteUrl(rawUrl);
-  const pinned = await resolvePublicAddress(url);
-  const response = await requestHtml(url, pinned);
-
-  if ([301, 302, 303, 307, 308].includes(response.statusCode)) {
-    if (redirectCount >= MAX_REDIRECTS) {
-      throw new SafeRemoteHtmlError('Too many redirects', 502);
+  { maxBytes = MAX_HTML_BYTES, maxRedirects = MAX_REDIRECTS, timeoutMs = REQUEST_TIMEOUT_MS } = {},
+): Promise<{ body: Buffer; headers: http.IncomingHttpHeaders; finalUrl: string }> {
+  const deadline = Date.now() + timeoutMs;
+  let currentUrl = rawUrl;
+  for (let redirects = 0; ; redirects++) {
+    const url = parseRemoteUrl(currentUrl);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const pinned = await Promise.race([
+      resolvePublicAddress(url),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new SafeRemoteHtmlError('Remote request timed out', 504)), Math.max(1, deadline - Date.now()));
+      }),
+    ]).finally(() => clearTimeout(timer));
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) throw new SafeRemoteHtmlError('Remote request timed out', 504);
+    const response = await requestBytes(url, pinned, maxBytes, remaining);
+    if ([301, 302, 303, 307, 308].includes(response.statusCode)) {
+      if (redirects >= maxRedirects || !response.headers.location) {
+        throw new SafeRemoteHtmlError('Redirect is not allowed', 502);
+      }
+      currentUrl = new URL(response.headers.location, url).toString();
+      continue;
     }
-    const location = response.headers.location;
-    if (!location) {
-      throw new SafeRemoteHtmlError('Invalid redirect response', 502);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw new SafeRemoteHtmlError('Remote server returned an error', 502);
     }
-    return fetchSafeRemoteHtml(new URL(location, url).toString(), redirectCount + 1);
+    return { body: response.body, headers: response.headers, finalUrl: url.toString() };
   }
+}
 
-  if (response.statusCode < 200 || response.statusCode >= 300) {
-    throw new SafeRemoteHtmlError('Remote server returned an error', 502);
-  }
-
+export async function fetchSafeRemoteHtml(rawUrl: string): Promise<{ html: string; finalUrl: string }> {
+  const response = await fetchSafeRemoteBytes(rawUrl);
   const contentType = String(response.headers['content-type'] || '').toLowerCase();
   if (!contentType.startsWith('text/html') && !contentType.startsWith('application/xhtml+xml')) {
     throw new SafeRemoteHtmlError('Remote response is not HTML', 415);
   }
-
-  return {
-    html: response.body.toString('utf8'),
-    finalUrl: url.toString(),
-  };
+  return { html: response.body.toString('utf8'), finalUrl: response.finalUrl };
 }

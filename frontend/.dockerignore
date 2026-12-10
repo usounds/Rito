@@ -28,3 +28,16 @@ yarn-error.log*
 
 # TypeScript / build cache
 *.tsbuildinfo
+
+# ビルドに不要なテスト・ドキュメント・ローカル出力
+.git
+*.md
+docs
+tests
+**/__tests__
+**/*.test.ts
+**/*.test.tsx
+playwright-report
+test-results
+playwright.config.ts
+vitest.config.ts

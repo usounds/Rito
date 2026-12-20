@@ -20,6 +20,9 @@ minimumReleaseAgeExclude:
   - '@atpassport/client@0.2.1'
 
 overrides:
+  effect: "^3.22.1"
+  css-what: "^8.1.0"
+  cross-spawn: "^7.1.1"
   postcss: ">=8.5.26"
   lodash: ">=4.17.24"
   find-my-way: ">=9.6.1"
@@ -27,7 +30,7 @@ overrides:
   valibot: ">=1.4.2"
   hono: ">=4.12.21"
   "@hono/node-server": ">=1.19.10"
-  minimatch: ">=10.2.1"
+  minimatch: "^11.0.8"
   "@types/pg": ">=8.20.0"
   deepmerge-ts: ">=8.0.0"
   mysql2: ">=3.23.1"

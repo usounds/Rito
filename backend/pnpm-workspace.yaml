@@ -12,6 +12,9 @@ allowBuilds:
 minimumReleaseAge: 1440
 
 overrides:
+  effect: "^3.22.1"
+  minimatch: "^11.0.8"
+  cross-spawn: "^7.1.1"
   postcss: ">=8.5.10"
   vite: ">=8.2.1"
   undici: ">=6.23.0"

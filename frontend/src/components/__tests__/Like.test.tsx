@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, fireEvent, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { render } from '../../test-utils';
 import Like from '../Like';
 import { useXrpcAgentStore } from '@/state/XrpcAgent';
@@ -171,8 +172,7 @@ describe('Like', () => {
             />
         );
 
-        const countText = screen.getByText('1');
-        fireEvent.mouseEnter(countText);
+        await userEvent.setup().hover(screen.getByRole('button', { name: '1' }));
 
         // We expect publicAgent.get to be called
         await waitFor(() => {

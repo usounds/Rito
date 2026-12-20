@@ -4,13 +4,10 @@ allowBuilds:
   '@prisma/client': true
   '@prisma/engines': true
   '@swc/core': true
-  core-js: true
   esbuild: true
-  msgpackr-extract: false
   prisma: true
   sharp: true
   unrs-resolver: true
-  workerd: false
 
 # Avoid versions published within the last 24 hours to reduce supply-chain risk.
 minimumReleaseAge: 1440
@@ -20,6 +17,7 @@ minimumReleaseAgeExclude:
   - '@atpassport/client@0.2.1'
 
 overrides:
+  "cheerio>encoding-sniffer": "^1.0.2"
   effect: "^3.22.1"
   css-what: "^8.1.0"
   cross-spawn: "^7.1.1"

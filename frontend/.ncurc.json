@@ -1,0 +1,4 @@
+{
+  "cooldown": 1,
+  "reject": ["sass", "typescript"]
+}

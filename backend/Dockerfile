@@ -1,16 +1,15 @@
 # syntax=docker/dockerfile:1
 # ---------- Build Stage ----------
-FROM node:24.22-alpine AS build
+FROM node:26-bookworm-slim AS build
 
-RUN apk update && apk upgrade --no-cache
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates openssl \
+    && rm -rf /var/lib/apt/lists/*
 # 作業ディレクトリ
 WORKDIR /app
 
-# pnpm 有効化 (packageManager に定義されたバージョンを使用)
-RUN corepack enable pnpm
-
 # 依存関係だけ先にコピーしてインストール
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc* ./
+RUN npm install --global "$(node --print 'require("./package.json").packageManager')"
 
 # lockfileどおりに依存関係をインストール
 RUN --mount=type=cache,id=rito-backend-pnpm,target=/pnpm/store,sharing=locked \
@@ -31,10 +30,11 @@ RUN --mount=type=cache,id=rito-backend-pnpm,target=/pnpm/store,sharing=locked \
     pnpm exec tsc -p tsconfig.build.json && pnpm prune --prod --store-dir=/pnpm/store
 
 # ---------- Production Stage ----------
-FROM node:24.22.3-alpine AS production
+FROM node:26-bookworm-slim AS production
 
 ENV NODE_ENV=production
-RUN apk update && apk upgrade --no-cache
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates openssl \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 

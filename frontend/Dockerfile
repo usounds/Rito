@@ -1,15 +1,16 @@
 # syntax=docker.io/docker/dockerfile:1
 
-FROM node:24.22-alpine AS base
+FROM node:26-bookworm-slim AS base
+
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates openssl \
+    && rm -rf /var/lib/apt/lists/*
 
 # Install dependencies only when needed
 FROM base AS deps
-# Check https://github.com/nodejs/docker-node/tree/b4117f9333da4138b03a546ec926ef50a31506c3#nodealpine to understand why libc6-compat might be needed.
-RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
-RUN corepack enable pnpm
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc* ./
+RUN npm install --global "$(node --print 'require("./package.json").packageManager')"
 RUN --mount=type=cache,id=rito-frontend-pnpm,target=/pnpm/store,sharing=locked \
     pnpm install --frozen-lockfile --store-dir=/pnpm/store
 
@@ -46,7 +47,7 @@ ENV NODE_ENV=production
 # ENV NEXT_TELEMETRY_DISABLED=1
 
 RUN addgroup --system --gid 1001 nodejs
-RUN adduser --system --uid 1001 nextjs
+RUN adduser --system --uid 1001 --ingroup nodejs --no-create-home nextjs
 
 COPY --from=builder /app/public ./public
 

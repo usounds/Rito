@@ -28,7 +28,7 @@ describe('deletePrivateBookmarkSpace', () => {
         method: 'POST',
         headers: expect.objectContaining({ 'X-CSRF-Token': 'csrf-token' }),
         body: JSON.stringify({
-          space: 'at://did:plc:testuser/space/blue.rito.space.bookmark/self',
+          space: 'at:space/did:plc:testuser/blue.rito.space.bookmark/self',
         }),
       })
     );
@@ -67,9 +67,9 @@ describe('deletePrivateBookmarkSpace', () => {
 
 describe('spaces alpha compatibility', () => {
   const did = 'did:plc:testuser';
-  const uri = `at://${did}/space/blue.rito.space.bookmark/self`;
+  const uri = `at:space/${did}/blue.rito.space.bookmark/self`;
   const policy = { $type: 'com.atproto.memberspace.policy' };
-  const configuration = { uri, policy };
+  const configuration = { space: uri, policy };
   const respond = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status });
   beforeEach(() => {
     fetchMock.mockReset();
@@ -79,8 +79,8 @@ describe('spaces alpha compatibility', () => {
 
   it('creates a personalspace and verifies access before reporting success', async () => {
     fetchMock.mockResolvedValueOnce(respond({ csrfToken: 'csrf' }))
-      .mockResolvedValueOnce(respond({ uri }))
-      .mockResolvedValueOnce(respond({ uri, policy: { $type: 'com.atproto.personalspace.policy' } }))
+      .mockResolvedValueOnce(respond({ space: uri }))
+      .mockResolvedValueOnce(respond({ space: uri, policy: { $type: 'com.atproto.personalspace.policy' } }))
       .mockResolvedValueOnce(respond({ records: [] }));
     expect((await initializeSpace(did)).success).toBe(true);
     expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({
@@ -105,7 +105,7 @@ describe('spaces alpha compatibility', () => {
   });
 
   it('keeps a migrated memberspace usable after inspecting all member pages', async () => {
-    fetchMock.mockResolvedValueOnce(respond({ uri, policy: {
+    fetchMock.mockResolvedValueOnce(respond({ space: uri, policy: {
       ...policy, publicRead: false, publicWrite: false, publishPolicy: false, publishMembers: false,
     } }))
       .mockResolvedValueOnce(respond({ members: [{ did, read: true, write: true }], cursor: 'next' }))
@@ -117,7 +117,7 @@ describe('spaces alpha compatibility', () => {
   });
 
   it('uses personalspace without requesting members', async () => {
-    fetchMock.mockResolvedValueOnce(respond({ uri, policy: { $type: 'com.atproto.personalspace.policy' } }))
+    fetchMock.mockResolvedValueOnce(respond({ space: uri, policy: { $type: 'com.atproto.personalspace.policy' } }))
       .mockResolvedValueOnce(respond({ records: [] }));
     expect((await checkSpaceCapability(did)).status).toBe('ready');
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -132,7 +132,7 @@ describe('spaces alpha compatibility', () => {
     { ...policy, allowedApps: [] },
     { $type: 'com.atproto.managedspace.policy', managingApp: did },
   ])('rejects an unsafe or unverified policy: %j', async (policy) => {
-    fetchMock.mockResolvedValueOnce(respond({ uri, policy }));
+    fetchMock.mockResolvedValueOnce(respond({ space: uri, policy }));
     expect((await checkSpaceCapability(did)).status).toBe('error');
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });

@@ -112,25 +112,28 @@ test.describe('Private Bookmark (Space) E2E', () => {
     await expect(page).toHaveURL(/.*\/my\/bookmark\?isPrivate=true/, { timeout: 15000 });
   });
 
-  test('should load and edit an existing private bookmark via URL', async ({ page }) => {
-    const spaceAturi = 'at://did:plc:testuser/space/blue.rito.space.bookmark/self/did:plc:testuser/blue.rito.private.feed.bookmark/testrkey1';
-    await page.goto(`/ja/bookmark/register?aturi=${encodeURIComponent(spaceAturi)}&returnTo=%2Fja%2Fmy%2Fbookmark&isPrivate=true`);
+  for (const prefix of ['at:space/did:plc:testuser', 'at://did:plc:testuser/space']) {
+    test(`should load and edit an existing private bookmark via ${prefix} URL`, async ({ page }) => {
+      const spaceAturi = `${prefix}/blue.rito.space.bookmark/self/did:plc:testuser/blue.rito.private.feed.bookmark/testrkey1`;
+      await page.goto(`/ja/bookmark/register?aturi=${encodeURIComponent(spaceAturi)}&returnTo=%2Fja%2Fmy%2Fbookmark`);
 
-    // 既存の非公開ブックマークの内容がフォームに復元されていることを確認
-    const urlInput = page.getByLabel('URL', { exact: false });
-    await expect(urlInput).toHaveValue('https://secret.example.com', { timeout: 10000 });
+      // 既存の非公開ブックマークの内容がフォームに復元されていることを確認
+      const urlInput = page.getByLabel('URL', { exact: false });
+      await expect(urlInput).toHaveValue('https://secret.example.com', { timeout: 10000 });
 
-    const titleInput = page.getByLabel('タイトル', { exact: false }).first();
-    await expect(titleInput).toHaveValue('プライベートテストブックマーク1');
+      const titleInput = page.getByLabel('タイトル', { exact: false }).first();
+      await expect(titleInput).toHaveValue('プライベートテストブックマーク1');
 
-    // 更新ボタンをクリック
-    const submitButton = page.getByRole('button', { name: '登録', exact: true });
-    await expect(submitButton).toBeEnabled({ timeout: 10000 });
-    await submitButton.click();
+      // 更新ボタンをクリック
+      const submitButton = page.getByRole('button', { name: '登録', exact: true });
+      await expect(submitButton).toBeEnabled({ timeout: 10000 });
+      await submitButton.click();
 
-    // 保存完了後に returnTo（?isPrivate=true）にリダイレクトされることを確認
-    await expect(page).toHaveURL(/.*\/my\/bookmark\?isPrivate=true/, { timeout: 15000 });
-  });
+      // 保存完了後に returnTo（?isPrivate=true）にリダイレクトされることを確認
+      await expect(page).toHaveURL(/.*\/my\/bookmark\?isPrivate=true/, { timeout: 15000 });
+    });
+
+  }
 
   test('should delete a private bookmark from list', async ({ page }) => {
     await page.goto('/ja/my/bookmark?isPrivate=true');
@@ -170,7 +173,7 @@ test.describe('Private Bookmark (Space) E2E', () => {
     const deleteRequest = await deleteRequestPromise;
 
     expect(deleteRequest.postDataJSON()).toEqual({
-      space: 'at://did:plc:testuser/space/blue.rito.space.bookmark/self',
+      space: 'at:space/did:plc:testuser/blue.rito.space.bookmark/self',
     });
     await expect(page.getByText('未作成（有効化が必要）')).toBeVisible();
     await expect(page.getByRole('button', { name: '有効化', exact: true })).toBeVisible();

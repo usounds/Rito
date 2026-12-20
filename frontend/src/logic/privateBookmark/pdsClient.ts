@@ -5,11 +5,11 @@ const COLLECTION = 'blue.rito.private.feed.bookmark';
 const SPACE_KEY = 'self';
 
 export function getSpaceUri(did: string): string {
-  return `at://${did}/space/${SPACE_TYPE}/${SPACE_KEY}`;
+  return `at:space/${did}/${SPACE_TYPE}/${SPACE_KEY}`;
 }
 
 export function getRecordUri(did: string, rkey: string): string {
-  return `at://${did}/space/${SPACE_TYPE}/${SPACE_KEY}/${did}/${COLLECTION}/${rkey}`;
+  return `at:space/${did}/${SPACE_TYPE}/${SPACE_KEY}/${did}/${COLLECTION}/${rkey}`;
 }
 
 /**
@@ -40,7 +40,7 @@ export async function checkSpaceCapability(did: string): Promise<SpaceCapability
       [policy.publicRead, policy.publicWrite, policy.publishPolicy, policy.publishMembers]
         .every((flag) => flag === undefined || flag === false) &&
       policy.allowedApps === undefined;
-    if (space.data.uri !== spaceUri || (!personal && !migrated)) {
+    if (space.data.space !== spaceUri || (!personal && !migrated)) {
       return { status: 'error', spaceUri, message: 'Private bookmark access policy could not be verified' };
     }
     if (migrated) {

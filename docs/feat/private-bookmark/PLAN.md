@@ -141,7 +141,7 @@ v1では次を要求しない。
 ### 7.1 Capability確認と初期化
 
 - private bookmarkを初めて有効化するときに、既存ログインとは分けて必要な`space:` OAuth scopeの追加認可を要求する。認可サーバーがscopeを拒否した場合はprivate bookmarkをそのアカウントでは利用不能として扱い、既存セッションと公開bookmark機能を維持する。
-- OAuth成功後、既知のSpace URI `at://{ownerDid}/space/blue.rito.space.bookmark/self`を指定して`com.atproto.space.getSpace`を呼び、実際の操作によってcapabilityとSpaceの存在を確認する。汎用的なcapability一覧APIには依存しない。
+- OAuth成功後、既知のSpace URI `at:space/{ownerDid}/blue.rito.space.bookmark/self`を指定して`com.atproto.space.getSpace`を呼び、実際の操作によってcapabilityとSpaceの存在を確認する。汎用的なcapability一覧APIには依存しない。
 - `getSpace`成功時は、返されたURIからowner DID、space type、skeyを検証し、configが`member-list` policyおよび`appAccess: #open`であることを確認する。さらに`com.atproto.simplespace.listMembers`で所有者以外のmemberが存在しないことを確認する。期待と異なる既存Spaceを自動変更または削除しない。
 - `SpaceNotFound`は「PDSは対応しているがSpaceは未作成」と判定し、`com.atproto.simplespace.createSpace`を`type=blue.rito.space.bookmark`、`skey=self`、所有者だけの`member-list`、`appAccess=#open`で呼ぶ。
 - 同時初期化による`SpaceAlreadyExists`は成功相当として`getSpace`を再実行する。

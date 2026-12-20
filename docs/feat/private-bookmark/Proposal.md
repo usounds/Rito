@@ -55,23 +55,22 @@ space key (skey): a string distinguishing spaces of the same space type under th
 Reading or syncing a space requires a space credential signed by the declared signing key of the space authority, DPoP-bound to the application holding it. The space authority decides whether to issue one based on the requesting user and client application. The protocol does not define how that decision is made and carries no member list (see Access Control). Spaces scale from a single user's personal data (e.g. bookmarks) to communities of millions of users.
 
 Addressing
-A permissioned record is addressed by an at:// URI with a fixed space segment:
+A permissioned record is addressed by an at:space/ URI:
 
-at://{spaceDid}/space/{spaceType}/{skey}/{authorDid}/{collection}/{rkey}
+at:space/{spaceDid}/{spaceType}/{skey}/{authorDid}/{collection}/{rkey}
 Component	Type	Description
 spaceDid	DID	Space authority DID
-space	literal	Fixed marker identifying this as a permissioned space URI
 spaceType	NSID	Space type
 skey	string	Space key
 authorDid	DID	DID of the record's author
 collection	NSID	Record collection
 rkey	string	Record key
-Permissioned data reuses the at:// scheme rather than defining its own. The literal space segment sits where a collection NSID appears in a public atproto URI, so a permissioned URI is distinguished from a public one by that marker in the first path segment under the authority DID. The two are never ambiguous, as a public collection is an NSID, which always contains at least two .s, whereas the space marker contains none.
+Permissioned data uses the at:space/ prefix. Public at:// URIs are unchanged.
 
 All segments through rkey are necessary to identify a permissioned record. The leading segments through skey may be used to reference a space:
 
-Space:  at://{spaceDid}/space/{spaceType}/{skey}
-Record: at://{spaceDid}/space/{spaceType}/{skey}/{authorDid}/{collection}/{rkey}
+Space:  at:space/{spaceDid}/{spaceType}/{skey}
+Record: at:space/{spaceDid}/{spaceType}/{skey}/{authorDid}/{collection}/{rkey}
 Space authority
 A space's authority is the DID at the root of the space and the issuer of its credentials. It may be a user's own DID as for personal data such as bookmarks or mutes. Or it may be a dedicated DID which lets a shared space transfer between users independently of any individual account.
 
@@ -145,7 +144,7 @@ Example JWT header and payload (before base64url encoding and signing):
 }
 {
   "iss": "did:example:user_did", // User DID
-  "sub": "at://did:example:space_did/space/com.example.space_type/space_key", // Space being requested
+  "sub": "at:space/did:example:space_did/com.example.space_type/space_key", // Space being requested
   "aud": "did:example:space_did#atproto_space_host", // Space host (service fragment of the authority DID)
   "iat": 1738368000, // Issued-at (unix seconds)
   "exp": 1738368060, // iat + 60 (60 seconds)
@@ -193,7 +192,7 @@ Example JWT header and payload (before base64url encoding and signing):
 }
 {
   "iss": "did:example:space_did", // Space authority DID
-  "sub": "at://did:example:space_did/space/com.example.space_type/space_key", // Space the credential reads
+  "sub": "at:space/did:example:space_did/com.example.space_type/space_key", // Space the credential reads
   "cnf": {
     "jkt": "0ZcOCORZNYy-DWpqq30jZyJGHTN0d2HglBV3uiguA4I" // JWK thumbprint of the bound key
   },
@@ -212,7 +211,7 @@ The application generates a keypair and passes the JWK thumbprint of the public 
 
 The credential is then presented under the DPoP scheme with a proof, exactly as an access token is:
 
-GET /xrpc/com.atproto.space.getRepo?space=at%3A%2F%2F...&repo=did%3Aplc%3A... HTTP/1.1
+GET /xrpc/com.atproto.space.getRepo?space=at%3Aspace%2F...&repo=did%3Aplc%3A... HTTP/1.1
 Host: pds.example.com
 Authorization: DPoP eyJ0eXAiOiJhdHByb3RvLXNwYWNlLWNyZWRlbnRpYWwrand0... // the space credential
 DPoP: eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2Iiwiandr...               // the DPoP proof
@@ -275,7 +274,7 @@ Both the signature and the MAC are domain-separated by a single context string, 
 Note: these length prefixes are big-endian, following the TLS convention for wire encodings. This is the opposite byte order from the little-endian lanes of the commit digest, which follows the LtHash reference construction. The two come from different specs and each keeps its native byte order.
 
 ctx = "atproto-space-v1"            // fixed protocol tag
-   || uint16be(len(space))  || space  // space URI (at://authority/space/type/skey)
+   || uint16be(len(space))  || space  // space URI (at:space/authority/type/skey)
    || uint16be(len(author)) || author // author DID of the repo
    || uint16be(len(rev))    || rev    // commit revision (TID)
    || uint16be(len(ikm))    || ikm    // per-signature nonce (below)

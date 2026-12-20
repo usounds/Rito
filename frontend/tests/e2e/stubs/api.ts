@@ -203,7 +203,7 @@ export async function mockLogin(page: Page, did: string, handle: string) {
         hasSession: true,
         scope: 'atproto blob:*/* include:blue.rito.permissionSet',
         hasSpaceScope: true,
-        spaceUri: `at://${did}/space/blue.rito.space.bookmark/self`,
+        spaceUri: `at:space/${did}/blue.rito.space.bookmark/self`,
       }),
     });
   });
@@ -214,7 +214,7 @@ export async function mockLogin(page: Page, did: string, handle: string) {
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
-        uri: `at://${did}/space/blue.rito.space.bookmark/self`,
+        space: `at:space/${did}/blue.rito.space.bookmark/self`,
         policy: { $type: 'com.atproto.personalspace.policy' },
       }),
     });
@@ -237,7 +237,7 @@ export async function mockLogin(page: Page, did: string, handle: string) {
       body: JSON.stringify({
         records: [
           {
-            uri: `at://${did}/space/blue.rito.space.bookmark/self/${did}/blue.rito.private.feed.bookmark/testrkey1`,
+            uri: `at:space/${did}/blue.rito.space.bookmark/self/${did}/blue.rito.private.feed.bookmark/testrkey1`,
             cid: 'bafyreitest1',
             value: {
               $type: 'blue.rito.private.feed.bookmark',
@@ -267,7 +267,7 @@ export async function mockLogin(page: Page, did: string, handle: string) {
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
-        uri: `at://${did}/space/blue.rito.space.bookmark/self/${did}/blue.rito.private.feed.bookmark/testrkey1`,
+        uri: `at:space/${did}/blue.rito.space.bookmark/self/${did}/blue.rito.private.feed.bookmark/testrkey1`,
         cid: 'bafyreitest1',
         value: {
           $type: 'blue.rito.private.feed.bookmark',
@@ -294,7 +294,7 @@ export async function mockLogin(page: Page, did: string, handle: string) {
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
-        uri: `at://${did}/space/blue.rito.space.bookmark/self/${did}/blue.rito.private.feed.bookmark/testrkey1`,
+        uri: `at:space/${did}/blue.rito.space.bookmark/self/${did}/blue.rito.private.feed.bookmark/testrkey1`,
         cid: 'bafyreiput1',
       }),
     });
@@ -306,7 +306,7 @@ export async function mockLogin(page: Page, did: string, handle: string) {
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
-        uri: `at://${did}/space/blue.rito.space.bookmark/self/${did}/blue.rito.private.feed.bookmark/newrkey`,
+        uri: `at:space/${did}/blue.rito.space.bookmark/self/${did}/blue.rito.private.feed.bookmark/newrkey`,
         cid: 'bafyreinew1',
       }),
     });

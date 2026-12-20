@@ -38,8 +38,20 @@ describe('xRPC: Space Proxy Routes', () => {
   });
 
   describe('com.atproto.space.getSpace', () => {
+    it.each([
+      'at://did:plc:valid/space/blue.rito.space.bookmark/self',
+      'at:space/example.com/blue.rito.space.bookmark/self',
+      'at:space/did:plc:valid/blue.rito.space.bookmark',
+      'at:space/did:plc:valid/blue.rito.space.bookmark/self/extra',
+    ])('rejects invalid or legacy space params: %s', async (space) => {
+      const req = new NextRequest(`http://localhost/xrpc/com.atproto.space.getSpace?${new URLSearchParams({ space })}`);
+      req.cookies.set('USER_DID', 'did:plc:valid.sig');
+      expect((await getSpaceGET(req)).status).toBe(400);
+      expect(mockFetch).not.toHaveBeenCalled();
+    });
+
     it('returns 401 when session cookie is missing', async () => {
-      const req = new NextRequest('http://localhost/xrpc/com.atproto.space.getSpace?space=at://did:plc:valid/space/blue.rito.space.bookmark/self', {
+      const req = new NextRequest('http://localhost/xrpc/com.atproto.space.getSpace?space=at:space/did:plc:valid/blue.rito.space.bookmark/self', {
         headers: { referer: 'http://localhost:3000/my/bookmark' },
       });
       const res = await getSpaceGET(req);
@@ -48,13 +60,13 @@ describe('xRPC: Space Proxy Routes', () => {
 
     it('returns 200 with Cache-Control no-store on successful PDS call', async () => {
       mockFetch.mockResolvedValueOnce(
-        new Response(JSON.stringify({ uri: 'at://did:plc:valid/space/blue.rito.space.bookmark/self' }), {
+        new Response(JSON.stringify({ space: 'at:space/did:plc:valid/blue.rito.space.bookmark/self' }), {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
         })
       );
 
-      const req = new NextRequest('http://localhost/xrpc/com.atproto.space.getSpace?space=at://did:plc:valid/space/blue.rito.space.bookmark/self', {
+      const req = new NextRequest('http://localhost/xrpc/com.atproto.space.getSpace?space=at:space/did:plc:valid/blue.rito.space.bookmark/self', {
         headers: { referer: 'http://localhost:3000/my/bookmark' },
       });
       req.cookies.set('USER_DID', 'did:plc:valid.sig');
@@ -64,7 +76,7 @@ describe('xRPC: Space Proxy Routes', () => {
 
       expect(res.status).toBe(200);
       expect(res.headers.get('Cache-Control')).toContain('no-store');
-      expect(data.uri).toBe('at://did:plc:valid/space/blue.rito.space.bookmark/self');
+      expect(data.space).toBe('at:space/did:plc:valid/blue.rito.space.bookmark/self');
       expect(mockFetch).toHaveBeenCalledWith(
         expect.stringContaining('/xrpc/com.atproto.space.getSpace?space='),
         expect.objectContaining({ method: 'GET' })
@@ -79,7 +91,7 @@ describe('xRPC: Space Proxy Routes', () => {
         })
       );
 
-      const req = new NextRequest('http://localhost/xrpc/com.atproto.space.getSpace?space=at://did:plc:valid/space/blue.rito.space.bookmark/self', {
+      const req = new NextRequest('http://localhost/xrpc/com.atproto.space.getSpace?space=at:space/did:plc:valid/blue.rito.space.bookmark/self', {
         headers: { referer: 'http://localhost:3000/my/bookmark' },
       });
       req.cookies.set('USER_DID', 'did:plc:valid.sig');
@@ -98,7 +110,7 @@ describe('xRPC: Space Proxy Routes', () => {
           referer: 'http://localhost:3000/bookmark/register',
         },
         body: JSON.stringify({
-          space: 'at://did:plc:valid/space/blue.rito.space.bookmark/self',
+          space: 'at:space/did:plc:valid/blue.rito.space.bookmark/self',
           repo: 'did:plc:valid',
           collection: 'blue.rito.private.feed.bookmark',
           rkey: '123',
@@ -120,7 +132,7 @@ describe('xRPC: Space Proxy Routes', () => {
           'X-CSRF-Token': 'tokenA',
         },
         body: JSON.stringify({
-          space: 'at://did:plc:valid/space/blue.rito.space.bookmark/self',
+          space: 'at:space/did:plc:valid/blue.rito.space.bookmark/self',
           repo: 'did:plc:valid',
           collection: 'blue.rito.private.feed.bookmark',
           rkey: '123',
@@ -138,7 +150,7 @@ describe('xRPC: Space Proxy Routes', () => {
       mockFetch.mockResolvedValueOnce(
         new Response(
           JSON.stringify({
-            uri: 'at://did:plc:valid/space/blue.rito.space.bookmark/self/did:plc:valid/blue.rito.private.feed.bookmark/123',
+            uri: 'at:space/did:plc:valid/blue.rito.space.bookmark/self/did:plc:valid/blue.rito.private.feed.bookmark/123',
           }),
           { status: 200, headers: { 'Content-Type': 'application/json' } }
         )
@@ -152,7 +164,7 @@ describe('xRPC: Space Proxy Routes', () => {
           'X-CSRF-Token': 'valid-csrf-token',
         },
         body: JSON.stringify({
-          space: 'at://did:plc:valid/space/blue.rito.space.bookmark/self',
+          space: 'at:space/did:plc:valid/blue.rito.space.bookmark/self',
           repo: 'did:plc:valid',
           collection: 'blue.rito.private.feed.bookmark',
           rkey: '123',
@@ -182,7 +194,7 @@ describe('xRPC: Space Proxy Routes', () => {
           'X-CSRF-Token': 'valid-csrf-token',
         },
         body: JSON.stringify({
-          space: 'at://did:plc:other/space/blue.rito.space.bookmark/self',
+          space: 'at:space/did:plc:other/blue.rito.space.bookmark/self',
           repo: 'did:plc:other',
           collection: 'blue.rito.private.feed.bookmark',
           rkey: '123',
@@ -202,7 +214,7 @@ describe('xRPC: Space Proxy Routes', () => {
   describe('com.atproto.space.listRecords', () => {
     it('rejects a query targeting another DID', async () => {
       const req = new NextRequest(
-        'http://localhost/xrpc/com.atproto.space.listRecords?space=at%3A%2F%2Fdid%3Aplc%3Aother%2Fspace%2Fblue.rito.space.bookmark%2Fself&repo=did%3Aplc%3Aother&collection=blue.rito.private.feed.bookmark&limit=30',
+        'http://localhost/xrpc/com.atproto.space.listRecords?space=at%3Aspace%2Fdid%3Aplc%3Aother%2Fblue.rito.space.bookmark%2Fself&repo=did%3Aplc%3Aother&collection=blue.rito.private.feed.bookmark&limit=30',
         { headers: { referer: 'http://localhost:3000/my/bookmark' } },
       );
       req.cookies.set('USER_DID', 'did:plc:valid.sig');
@@ -231,7 +243,7 @@ describe('xRPC: Space Proxy Routes', () => {
           'X-CSRF-Token': 'delete-csrf-token',
         },
         body: JSON.stringify({
-          space: 'at://did:plc:valid/space/blue.rito.space.bookmark/self',
+          space: 'at:space/did:plc:valid/blue.rito.space.bookmark/self',
           collection: 'blue.rito.private.feed.bookmark',
           rkey: '123',
           repo: 'did:plc:valid',
@@ -303,7 +315,7 @@ describe('xRPC: Space Proxy Routes', () => {
   describe('member listing and error preservation', () => {
     it.each(['valid', 'other'])('restricts member inspection to the owner space: %s', async (owner) => {
       mockFetch.mockResolvedValueOnce(new Response(JSON.stringify({ members: [] })));
-      const params = new URLSearchParams({ space: `at://did:plc:${owner}/space/blue.rito.space.bookmark/self`, cursor: 'next', limit: '100' });
+      const params = new URLSearchParams({ space: `at:space/did:plc:${owner}/blue.rito.space.bookmark/self`, cursor: 'next', limit: '100' });
       const req = new NextRequest(`http://localhost/xrpc/com.atproto.memberspace.listMembers?${params}`);
       req.cookies.set('USER_DID', 'did:plc:valid.sig');
       const res = await listMembersGET(req);
@@ -313,7 +325,7 @@ describe('xRPC: Space Proxy Routes', () => {
     });
     it('preserves an unknown endpoint 404 instead of reporting a missing space', async () => {
       mockFetch.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'XRPCNotSupported' }), { status: 404 }));
-      const req = new NextRequest('http://localhost/xrpc/com.atproto.space.getSpace?space=at://did:plc:valid/space/blue.rito.space.bookmark/self');
+      const req = new NextRequest('http://localhost/xrpc/com.atproto.space.getSpace?space=at:space/did:plc:valid/blue.rito.space.bookmark/self');
       req.cookies.set('USER_DID', 'did:plc:valid.sig');
       expect(await (await getSpaceGET(req)).json()).toMatchObject({ error: 'XRPCNotSupported' });
     });
@@ -336,7 +348,7 @@ describe('xRPC: Space Proxy Routes', () => {
           'X-CSRF-Token': 'delete-space-csrf-token',
         },
         body: JSON.stringify({
-          space: 'at://did:plc:valid/space/blue.rito.space.bookmark/self',
+          space: 'at:space/did:plc:valid/blue.rito.space.bookmark/self',
         }),
       });
       req.cookies.set('USER_DID', 'did:plc:valid.sig');
@@ -350,7 +362,7 @@ describe('xRPC: Space Proxy Routes', () => {
         expect.objectContaining({
           method: 'POST',
           body: JSON.stringify({
-            space: 'at://did:plc:valid/space/blue.rito.space.bookmark/self',
+            space: 'at:space/did:plc:valid/blue.rito.space.bookmark/self',
           }),
         })
       );
@@ -365,7 +377,7 @@ describe('xRPC: Space Proxy Routes', () => {
           'X-CSRF-Token': 'delete-space-csrf-token',
         },
         body: JSON.stringify({
-          space: 'at://did:plc:other/space/blue.rito.space.bookmark/self',
+          space: 'at:space/did:plc:other/blue.rito.space.bookmark/self',
         }),
       });
       req.cookies.set('USER_DID', 'did:plc:valid.sig');
@@ -386,7 +398,7 @@ describe('xRPC: Space Proxy Routes', () => {
           'X-CSRF-Token': 'delete-space-csrf-token',
         },
         body: JSON.stringify({
-          space: 'at://did:plc:valid/space/blue.rito.space.bookmark/self',
+          space: 'at:space/did:plc:valid/blue.rito.space.bookmark/self',
           repo: 'did:plc:valid',
         }),
       });

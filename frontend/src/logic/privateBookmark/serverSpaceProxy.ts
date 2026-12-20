@@ -11,7 +11,7 @@ export interface ProxyXrpcOptions {
 }
 
 function getExpectedSpaceUri(did: string): string {
-  return `at://${did}/space/${SPACE_TYPE}/${SPACE_KEY}`;
+  return `at:space/${did}/${SPACE_TYPE}/${SPACE_KEY}`;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

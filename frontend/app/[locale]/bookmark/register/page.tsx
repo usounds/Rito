@@ -94,7 +94,9 @@ export default function RegistBookmarkPage() {
     }, [myBookmark]);
 
     const isPrivateParam = searchParams.get("isPrivate") === "true";
-    const isPrivateTarget = isPrivateParam || (aturi ? aturi.includes('/space/') : false);
+    // Keep existing edit links usable; XRPC targets are rebuilt in the current form.
+    const isSpaceLink = !!aturi && (aturi.startsWith('at:space/') || /^at:\/\/did:[^/]+\/space\//.test(aturi));
+    const isPrivateTarget = isPrivateParam || isSpaceLink;
 
     useEffect(() => {
         if (isPrivateTarget) {
@@ -227,7 +229,7 @@ export default function RegistBookmarkPage() {
                     }
                 }
 
-                if (aturi.includes('/space/')) {
+                if (isSpaceLink) {
                     setIsSettingUp(false);
                     return;
                 }

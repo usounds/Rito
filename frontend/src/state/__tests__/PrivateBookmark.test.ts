@@ -17,7 +17,7 @@ describe('usePrivateBookmark store', () => {
 
   it('sets and appends bookmarks with cursor', () => {
     const item1: PrivateBookmarkItem = {
-      uri: 'at://did:plc:test/space/blue.rito.space.bookmark/self/did:plc:test/blue.rito.private.feed.bookmark/1',
+      uri: 'at:space/did:plc:test/blue.rito.space.bookmark/self/did:plc:test/blue.rito.private.feed.bookmark/1',
       rkey: '1',
       subject: 'https://example.com/1',
       comments: [{ lang: 'ja', title: 'Test 1' }],
@@ -27,7 +27,7 @@ describe('usePrivateBookmark store', () => {
     const item2: PrivateBookmarkItem = {
       ...item1,
       rkey: '2',
-      uri: 'at://did:plc:test/space/blue.rito.space.bookmark/self/did:plc:test/blue.rito.private.feed.bookmark/2',
+      uri: 'at:space/did:plc:test/blue.rito.space.bookmark/self/did:plc:test/blue.rito.private.feed.bookmark/2',
       subject: 'https://example.com/2',
     };
 
@@ -44,7 +44,7 @@ describe('usePrivateBookmark store', () => {
 
   it('removes bookmark by rkey', () => {
     const item: PrivateBookmarkItem = {
-      uri: 'at://did:plc:test/space/blue.rito.space.bookmark/self/did:plc:test/blue.rito.private.feed.bookmark/1',
+      uri: 'at:space/did:plc:test/blue.rito.space.bookmark/self/did:plc:test/blue.rito.private.feed.bookmark/1',
       rkey: '1',
       subject: 'https://example.com',
       comments: [{ lang: 'ja', title: 'Test' }],

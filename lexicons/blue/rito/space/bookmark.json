@@ -6,8 +6,8 @@
       "type": "space",
       "description": "A private bookmark space for personal bookmark management.",
       "key": "literal:self",
-      "name": "Rito Private Bookmarks",
-      "name:lang": {
+      "title": "Rito Private Bookmarks",
+      "title:lang": {
         "ja": "リトプライベートブックマーク"
       },
       "collections": [

@@ -9,6 +9,7 @@ import { usePathname } from "next/navigation";
 import { ClipboardPaste } from 'lucide-react';
 import { TagSuggestion } from "@/components/TagSuggest";
 import { useXrpcAgentStore } from "@/state/XrpcAgent";
+import { useBookmarkViewMode } from "@/state/useBookmarkViewMode";
 import { TagRanking } from '@/type/ApiTypes';
 import { notifications } from '@mantine/notifications';
 
@@ -40,7 +41,7 @@ export function SearchForm({
   const [isLoading, setIsLoading] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [viewMode, setViewMode] = useBookmarkViewMode();
   const messages = useMessages();
   const router = useRouter();
   const loader = useTopLoader();
@@ -48,17 +49,8 @@ export function SearchForm({
 
   const searchParams = useSearchParams();
 
-  useEffect(() => {
-    const savedMode = localStorage.getItem('rito_bookmark_view_mode') as 'grid' | 'list' | null;
-    if (savedMode === 'grid' || savedMode === 'list') {
-      setViewMode(savedMode);
-    }
-  }, []);
-
   const handleViewModeChange = (mode: 'grid' | 'list') => {
     setViewMode(mode);
-    localStorage.setItem('rito_bookmark_view_mode', mode);
-    window.dispatchEvent(new Event('rito_view_mode_changed'));
   };
 
   const fetchRelatedTags = useCallback(async (selectedTags: string[], targetHandles?: string[], targetRelationship?: string) => {
@@ -93,30 +85,29 @@ export function SearchForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeDid]);
 
-  useEffect(() => {
-    if (!searchParams) return;
-
+  const searchParamsKey = searchParams ? searchParams.toString() : '';
+  const [prevSearchParamsKey, setPrevSearchParamsKey] = useState<string | null>(null);
+  if (searchParams && searchParamsKey !== prevSearchParamsKey) {
+    setPrevSearchParamsKey(searchParamsKey);
     const tagParam = searchParams.get('tag');
     const handleParam = searchParams.get('handle');
     const relParam = searchParams.get('relationship');
 
     setCommentPriority(searchParams.get('comment') || 'comment');
-    const initialTags = tagParam ? tagParam.split(',') : [];
-    setTags(initialTags);
-    const initialHandles = handleParam ? handleParam.split(',') : [];
-    setHandles(initialHandles);
+    setTags(tagParam ? tagParam.split(',') : []);
+    setHandles(handleParam ? handleParam.split(',') : []);
 
     let initialRel = 'all';
     if (relParam) initialRel = relParam;
     else if (handleParam) initialRel = 'specified';
     setRelationship(initialRel);
-
-    fetchRelatedTags(initialTags, initialHandles, initialRel);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
+  }
 
   useEffect(() => {
-    fetchRelatedTags(tags);
+    const timer = setTimeout(() => {
+      void fetchRelatedTags(tags, handles, relationship);
+    }, 0);
+    return () => clearTimeout(timer);
   }, [tags, handles, relationship, fetchRelatedTags]);
 
   const handleSubmit = (e: React.FormEvent) => {

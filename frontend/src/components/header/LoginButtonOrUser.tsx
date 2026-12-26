@@ -43,22 +43,17 @@ export function LoginButtonOrUser({ closeDrawer }: LoginButtonOrUserProps) {
     const locale = useLocale();
     const loader = useTopLoader();
     const pathname = usePathname(); // 現在のパスを取得
-    const [isRegist, setIsRegist] = useState(true)
-
+    const [isScrollVisible, setIsScrollVisible] = useState(true);
+    const canShowRegist =
+        Boolean(activeDid) &&
+        !pathname?.includes('/register') &&
+        !pathname?.includes('/settings');
+    const isRegist = canShowRegist && isScrollVisible;
 
     useEffect(() => {
-        // パスに /register または /settings が含まれていたら非表示
-        if (pathname?.includes('/register') || pathname?.includes('/settings')) {
-            setIsRegist(false);
+        if (!canShowRegist) {
             return;
         }
-
-        if (!activeDid) {
-            setIsRegist(false);
-            return;
-
-        }
-
 
         const handleScroll = () => {
             const scrollY = window.scrollY;
@@ -69,23 +64,26 @@ export function LoginButtonOrUser({ closeDrawer }: LoginButtonOrUserProps) {
             const canScroll = scrollHeight > innerHeight;
 
             if (!canScroll) {
-                setIsRegist(true); // スクロールできない場合は常に表示
+                setIsScrollVisible(true); // スクロールできない場合は常に表示
                 return;
             }
 
             // ページ下から 100px 以内なら非表示
             if (scrollY + innerHeight >= scrollHeight - 100) {
-                setIsRegist(false);
+                setIsScrollVisible(false);
             } else {
-                setIsRegist(true);
+                setIsScrollVisible(true);
             }
         };
 
         window.addEventListener('scroll', handleScroll);
-        handleScroll(); // 初回チェック
+        const timer = setTimeout(handleScroll, 0); // 初回チェック
 
-        return () => window.removeEventListener('scroll', handleScroll);
-    }, [pathname, activeDid, modalSize]);
+        return () => {
+            clearTimeout(timer);
+            window.removeEventListener('scroll', handleScroll);
+        };
+    }, [canShowRegist, modalSize]);
 
     useEffect(() => {
         const updateSize = () => {

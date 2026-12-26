@@ -10,7 +10,7 @@ import { Button, Flex, Group, Input, Stack, Tabs, TagsInput, Textarea, TextInput
 import { notifications } from '@mantine/notifications';
 import { BadgeCheck, BookmarkPlus, Check, Lock, RefreshCw, Sparkles, Tag, X } from 'lucide-react';
 import { useLocale, useMessages } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMyBookmark } from "@/state/MyBookmark";
 import { usePrivateBookmark } from "@/state/PrivateBookmark";
 import { Comment, Bookmark } from "@/type/ApiTypes";
@@ -25,6 +25,24 @@ import { buildPost } from "@/logic/HandleBluesky";
 import { stripTrackingParams } from "@/logic/stripTrackingParams";
 import { createPrivateBookmarkRecord, getPrivateBookmarkRecord } from "@/logic/privateBookmark/pdsClient";
 
+function decodeTargetUrl(rawUrl: string): string {
+    try {
+        return stripTrackingParams(decodeURIComponent(rawUrl));
+    } catch (err) {
+        console.error("Invalid URL:", rawUrl, err);
+        return decodeURIComponent(rawUrl);
+    }
+}
+
+function decodeTargetTitle(rawTitle: string): string | null {
+    try {
+        return decodeURIComponent(rawTitle);
+    } catch (err) {
+        console.error("Invalid Title:", rawTitle, err);
+        return null;
+    }
+}
+
 export default function RegistBookmarkPage() {
     const messages = useMessages();
     const locale = useLocale();
@@ -35,13 +53,31 @@ export default function RegistBookmarkPage() {
     const titleParam = searchParams.get("title") || undefined;
     const textParam = searchParams.get("text") || undefined;
     const aturi = searchParams.get("aturi") || undefined;
-    const [isPrivate, setIsPrivate] = useState(false);
+    const isPrivateParam = searchParams.get("isPrivate") === "true";
+    // Keep existing edit links usable; XRPC targets are rebuilt in the current form.
+    const isSpaceLink = !!aturi && (aturi.startsWith('at:space/') || /^at:\/\/did:[^/]+\/space\//.test(aturi));
+    const isPrivateTarget = isPrivateParam || isSpaceLink;
+    const extractedUrlFromText = textParam ? textParam.match(/https?:\/\/[^\s]+/)?.[0] : undefined;
+    const targetUrl = urlParam || subjectParam || extractedUrlFromText;
+    const targetTitle = titleParam || (textParam && textParam !== extractedUrlFromText ? textParam : undefined);
+
+    const [isPrivate, setIsPrivate] = useState(isPrivateTarget);
+    const [prevIsPrivateTarget, setPrevIsPrivateTarget] = useState(isPrivateTarget);
+    if (isPrivateTarget !== prevIsPrivateTarget) {
+        setPrevIsPrivateTarget(isPrivateTarget);
+        if (isPrivateTarget) {
+            setIsPrivate(true);
+        }
+    }
     const [tags, setTags] = useState<string[]>([]);
-    const [comments, setComments] = useState<Comment[]>([
-        { lang: "ja", title: "", comment: "", moderations: [] },
-        { lang: "en", title: "", comment: "", moderations: [] },
-    ]);
-    const [url, setUrl] = useState<string>('');
+    const [comments, setComments] = useState<Comment[]>(() => {
+        const decodedTitle = targetTitle ? decodeTargetTitle(targetTitle) : null;
+        return [
+            { lang: "ja", title: decodedTitle && locale === "ja" ? decodedTitle : "", comment: "", moderations: [] },
+            { lang: "en", title: decodedTitle && locale === "en" ? decodedTitle : "", comment: "", moderations: [] },
+        ];
+    });
+    const [url, setUrl] = useState<string>(() => (targetUrl ? decodeTargetUrl(targetUrl) : ''));
     const [isFetchOGP, setIsFetchOGP] = useState(false);
     const [pageInfoFetchStatus, setPageInfoFetchStatus] = useState<'idle' | 'success' | 'error'>('idle');
     const [isSubmit, setIsSubmit] = useState(false);
@@ -66,9 +102,37 @@ export default function RegistBookmarkPage() {
     const userProf = useXrpcAgentStore(state => state.userProf);
     const [activeTab, setActiveTab] = useState<string | null>(locale);
     const [loginOpened, setLoginOpened] = useState(false);
-    const [isSettingUp, setIsSettingUp] = useState(true);
+    const [isSettingUp, setIsSettingUp] = useState<boolean>(() => Boolean(!targetUrl && !targetTitle && aturi));
+    const paramSyncKey = `${targetUrl ?? ''}\0${targetTitle ?? ''}\0${aturi ?? ''}`;
+    const [prevParamSyncKey, setPrevParamSyncKey] = useState(paramSyncKey);
+    if (paramSyncKey !== prevParamSyncKey) {
+        setPrevParamSyncKey(paramSyncKey);
+        if (targetUrl) {
+            setUrl(decodeTargetUrl(targetUrl));
+        }
+        if (targetTitle) {
+            const decodedTitle = decodeTargetTitle(targetTitle);
+            if (decodedTitle !== null) {
+                setComments(prev =>
+                    prev.map(comment =>
+                        comment.lang === locale
+                            ? { ...comment, title: decodedTitle }
+                            : comment
+                    )
+                );
+            }
+        }
+        setIsSettingUp(Boolean(!targetUrl && !targetTitle && aturi));
+    }
     const myBookmark = useMyBookmark(state => state.myBookmark);
-    const [myTag, setMyTag] = useState<string[]>([]);
+    const myTag = useMemo(
+        () =>
+            myBookmark
+                .flatMap((b) => b.tags)
+                .filter((t, i, arr) => arr.indexOf(t) === i)
+                .filter((t) => t !== "Verified"),
+        [myBookmark]
+    );
     const tagRanking = useMyBookmark(state => state.tagRanking);
     const capabilityStatus = usePrivateBookmark(state => state.capabilityStatus);
     const setCapabilityStatus = usePrivateBookmark(state => state.setCapabilityStatus);
@@ -86,62 +150,8 @@ export default function RegistBookmarkPage() {
     }, [activeDid, capabilityStatus, setCapabilityStatus]);
 
     useEffect(() => {
-        const allMyTags = myBookmark
-            .flatMap((b) => b.tags)
-            .filter((t, i, arr) => arr.indexOf(t) === i)
-            .filter((t) => t !== "Verified");
-        setMyTag(allMyTags);
-    }, [myBookmark]);
-
-    const isPrivateParam = searchParams.get("isPrivate") === "true";
-    // Keep existing edit links usable; XRPC targets are rebuilt in the current form.
-    const isSpaceLink = !!aturi && (aturi.startsWith('at:space/') || /^at:\/\/did:[^/]+\/space\//.test(aturi));
-    const isPrivateTarget = isPrivateParam || isSpaceLink;
-
-    useEffect(() => {
-        if (isPrivateTarget) {
-            setIsPrivate(true);
-        }
-    }, [isPrivateTarget]);
-
-    useEffect(() => {
-        const extractedUrlFromText = textParam ? textParam.match(/https?:\/\/[^\s]+/)?.[0] : undefined;
-        const targetUrl = urlParam || subjectParam || extractedUrlFromText;
-        const targetTitle = titleParam || (textParam && textParam !== extractedUrlFromText ? textParam : undefined);
-
-        if (!targetUrl && !targetTitle && !aturi) {
-            setIsSettingUp(false)
-            return
-        }
-
-        if (targetUrl) {
-            try {
-                const decodedUrl = decodeURIComponent(targetUrl);
-                setUrl(stripTrackingParams(decodedUrl));
-            } catch (err) {
-                console.error("Invalid URL:", targetUrl, err);
-                setUrl(decodeURIComponent(targetUrl)); // fallback
-            }
-        }
-
-        if (targetTitle) {
-            try {
-                const decodedTitle = decodeURIComponent(targetTitle);
-                setComments(prev =>
-                    prev.map(comment =>
-                        comment.lang === locale
-                            ? { ...comment, title: decodedTitle }
-                            : comment
-                    )
-                );
-            } catch (err) {
-                console.error("Invalid Title:", targetTitle, err);
-            }
-        }
-
-        if (targetUrl || targetTitle) {
-            setIsSettingUp(false)
-            return
+        if (targetUrl || targetTitle || !aturi) {
+            return;
         }
 
         const fetchBookmark = async () => {
@@ -278,7 +288,7 @@ export default function RegistBookmarkPage() {
 
         fetchBookmark();
 
-    }, [subjectParam, titleParam, locale, aturi, isPrivateTarget, activeDid, isSpaceLink, textParam, urlParam]);
+    }, [locale, aturi, isPrivateTarget, activeDid, isSpaceLink, targetUrl, targetTitle]);
 
 
     function isValidTangledUrl(url: string, userProfHandle: string): boolean {

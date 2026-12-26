@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Card, Text, Button, Group, Affix, Transition } from '@mantine/core';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -9,13 +9,14 @@ type CookieConsentProps = {
   locale: string;
 };
 
+const emptySubscribe = () => () => {};
+
 export function CookieConsent({ locale }: CookieConsentProps) {
   const t = useTranslations('cookieConsent');
   const [visible, setVisible] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
   useEffect(() => {
-    setMounted(true);
     // クッキーが存在するか確認
     const cookies = document.cookie.split('; ');
     const hasConsent = cookies.some(row => row.trim().startsWith('cookie-consent='));

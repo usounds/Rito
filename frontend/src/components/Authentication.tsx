@@ -16,12 +16,33 @@ import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { X, Bookmark } from 'lucide-react';
 import { useMessages } from 'next-intl';
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import Link from 'next/link';
 import { FaBluesky } from "react-icons/fa6";
 import { useTopLoader } from 'nextjs-toploader';
 import { AtPassportIcon, AtPassportUI } from '@atpassport/client';
 import { getAtPassport } from '@/logic/HandleAtPassport';
+
+const AGREE_TERMS_KEY = 'rito_agree_terms';
+const AGREE_TERMS_EVENT = 'rito_agree_terms_changed';
+
+function subscribeAgreeTerms(callback: () => void) {
+  window.addEventListener('storage', callback);
+  window.addEventListener(AGREE_TERMS_EVENT, callback);
+  return () => {
+    window.removeEventListener('storage', callback);
+    window.removeEventListener(AGREE_TERMS_EVENT, callback);
+  };
+}
+
+function getAgreeTermsSnapshot(): boolean {
+  if (typeof window === 'undefined') return false;
+  return localStorage.getItem(AGREE_TERMS_KEY) === 'true';
+}
+
+function redirectTo(url: string) {
+  window.location.href = url;
+}
 
 export function Authentication({ lang = 'ja' }: { lang?: string }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -30,18 +51,11 @@ export function Authentication({ lang = 'ja' }: { lang?: string }) {
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const publicAgent = useXrpcAgentStore(state => state.publicAgent);
   const setIsLoginProcess = useXrpcAgentStore(state => state.setIsLoginProcess);
-  const [checked, setChecked] = useState(false);
-
-  useEffect(() => {
-    const saved = localStorage.getItem('rito_agree_terms');
-    if (saved === 'true') {
-      setChecked(true);
-    }
-  }, []);
+  const checked = useSyncExternalStore(subscribeAgreeTerms, getAgreeTermsSnapshot, () => false);
 
   const handleCheckedChange = (val: boolean) => {
-    setChecked(val);
-    localStorage.setItem('rito_agree_terms', val.toString());
+    localStorage.setItem(AGREE_TERMS_KEY, val.toString());
+    window.dispatchEvent(new Event(AGREE_TERMS_EVENT));
   };
   const handle = useXrpcAgentStore(state => state.handle);
   const setHandle = useXrpcAgentStore(state => state.setHandle);
@@ -181,7 +195,7 @@ export function Authentication({ lang = 'ja' }: { lang?: string }) {
       }
 
       const { url } = await res.json();
-      window.location.href = url;
+      redirectTo(url);
 
     } catch (e) {
       notifications.update({
@@ -229,7 +243,7 @@ export function Authentication({ lang = 'ja' }: { lang?: string }) {
         console.log('AtPassport Cookie saved:', cookieValue);
         console.log('Current document.cookie:', document.cookie);
 
-        window.location.href = url;
+        redirectTo(url);
         // リダイレクトまで待機
         await new Promise(() => {});
         return null;

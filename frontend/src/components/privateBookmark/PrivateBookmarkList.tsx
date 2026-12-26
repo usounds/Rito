@@ -19,6 +19,7 @@ import { useLocale, useMessages } from 'next-intl';
 import { notifications } from '@mantine/notifications';
 import { useXrpcAgentStore } from '@/state/XrpcAgent';
 import { usePrivateBookmark } from '@/state/PrivateBookmark';
+import { useBookmarkViewMode } from '@/state/useBookmarkViewMode';
 import {
   checkSpaceCapability,
   initializeSpace,
@@ -63,9 +64,14 @@ export function PrivateBookmarkList() {
 
   const [tags, setTags] = useState<string[]>([]);
   const [query, setQuery] = useState<string>('');
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [viewMode, setViewMode] = useBookmarkViewMode();
   const [isInitializing, setIsInitializing] = useState(false);
   const [deletingItem, setDeletingItem] = useState<PrivateBookmarkItem | null>(null);
+  const [prevActiveDid, setPrevActiveDid] = useState(activeDid);
+  if (activeDid !== prevActiveDid) {
+    setPrevActiveDid(activeDid);
+    setDeletingItem(null);
+  }
   const requestGenerationRef = useRef(0);
 
   const isCurrentOwner = Boolean(activeDid && loadedForDid === activeDid);
@@ -77,16 +83,8 @@ export function PrivateBookmarkList() {
   const visibleStatusMessage = isCurrentOwner ? statusMessage : null;
   const visibleError = isCurrentOwner ? error : null;
 
-  useEffect(() => {
-    const savedMode = localStorage.getItem('rito_bookmark_view_mode') as 'grid' | 'list' | null;
-    if (savedMode === 'grid' || savedMode === 'list') {
-      setViewMode(savedMode);
-    }
-  }, []);
-
   const handleViewModeChange = (mode: 'grid' | 'list') => {
     setViewMode(mode);
-    localStorage.setItem('rito_bookmark_view_mode', mode);
   };
 
   // Reset store when activeDid changes
@@ -94,13 +92,11 @@ export function PrivateBookmarkList() {
     requestGenerationRef.current += 1;
     if (!activeDid) {
       reset();
-      setDeletingItem(null);
       return;
     }
     if (usePrivateBookmark.getState().loadedForDid !== activeDid) {
       reset();
       setLoadedForDid(activeDid);
-      setDeletingItem(null);
     }
   }, [activeDid, reset, setLoadedForDid]);
 

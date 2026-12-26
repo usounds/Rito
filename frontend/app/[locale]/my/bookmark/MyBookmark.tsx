@@ -12,6 +12,7 @@ import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { Globe, Info, LayoutGrid, List, Lock } from 'lucide-react';
 import { TagSuggestion } from "@/components/TagSuggest";
 import { PrivateBookmarkList } from "@/components/privateBookmark/PrivateBookmarkList";
+import { useBookmarkViewMode } from "@/state/useBookmarkViewMode";
 import classes from '../../bookmark/search/latestbookmark/LatestBookmark.module.scss';
 
 export function MyBookmark() {
@@ -26,14 +27,16 @@ export function MyBookmark() {
     const isPrivateParam = searchParams ? (searchParams.get("isPrivate") === "true" || searchParams.get("tab") === "private") : false;
 
     // --- フック ---
-    const [currentTab, setCurrentTab] = useState<'public' | 'private'>(isPrivateParam ? 'private' : 'public');
+    const targetTab: 'public' | 'private' = isPrivateParam ? 'private' : 'public';
+    const [currentTab, setCurrentTab] = useState<'public' | 'private'>(targetTab);
+    const [prevTargetTab, setPrevTargetTab] = useState<'public' | 'private'>(targetTab);
+    if (targetTab !== prevTargetTab) {
+        setPrevTargetTab(targetTab);
+        setCurrentTab(targetTab);
+    }
     const [tags, setTags] = useState<string[]>([]);
     const [query, setQuery] = useState<string>("");
-    const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-
-    useEffect(() => {
-        setCurrentTab(isPrivateParam ? 'private' : 'public');
-    }, [isPrivateParam]);
+    const [viewMode, setViewMode] = useBookmarkViewMode();
 
     const handleTabChange = (val: 'public' | 'private') => {
         setCurrentTab(val);
@@ -50,16 +53,8 @@ export function MyBookmark() {
         router.replace(targetPath, { scroll: false });
     };
 
-    useEffect(() => {
-        const savedMode = localStorage.getItem('rito_bookmark_view_mode') as 'grid' | 'list' | null;
-        if (savedMode === 'grid' || savedMode === 'list') {
-            setViewMode(savedMode);
-        }
-    }, []);
-
     const handleViewModeChange = (mode: 'grid' | 'list') => {
         setViewMode(mode);
-        localStorage.setItem('rito_bookmark_view_mode', mode);
     };
 
     // ユーザーのブックマークからタグと件数を集計

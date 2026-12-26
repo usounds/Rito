@@ -29,13 +29,16 @@ export default function MyAppsPage() {
     const { activeDid } = useXrpcAgentStore();
     const messages = useMessages();
     const t = useTranslations();
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(Boolean(activeDid));
     const [error, setError] = useState<string | null>(null);
     const [apps, setApps] = useState<SchemaResult[]>([]);
 
+    if (!activeDid && loading) {
+        setLoading(false);
+    }
+
     useEffect(() => {
         if (!activeDid) {
-            setLoading(false);
             return;
         }
 

@@ -247,7 +247,10 @@ export function BlueskyPostsTab({ subjectUrl, locale }: BlueskyPostsTabProps) {
     // スクロールで追加読み込み
     useEffect(() => {
         if (entry?.isIntersecting && hasMore && !loadingMore && !initialLoading) {
-            loadMorePosts();
+            const timer = setTimeout(() => {
+                void loadMorePosts();
+            }, 0);
+            return () => clearTimeout(timer);
         }
     }, [entry?.isIntersecting, hasMore, loadingMore, initialLoading, loadMorePosts]);
 

@@ -42,8 +42,10 @@ export const ShareOnBluesky: React.FC<ShareOnBlueskyProps> = ({ subject, title, 
         messages.share.postc,
     ];
     const userProf = useXrpcAgentStore(state => state.userProf);
+    const initialMessageIndex =
+        Array.from(subject).reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % postMessages.length;
     const [shareComment, setShareComment] = useState<string>(
-        postMessages[Math.floor(Math.random() * postMessages.length)]
+        postMessages[initialMessageIndex]
     );
     const [tagsLocal, setTags] = useState<string[]>(
         (tags || []).map(tag => tag.replace(/#/g, "").replace(/\s+/g, ""))

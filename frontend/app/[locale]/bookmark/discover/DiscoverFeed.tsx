@@ -9,6 +9,7 @@ import { LayoutGrid, List } from 'lucide-react';
 import { fetchCategoryBookmarks } from '@app/actions/fetchCategoryBookmarks';
 import { stripTrackingParams } from '@/logic/stripTrackingParams';
 import { Bookmark, Comment } from '@/type/ApiTypes';
+import { useBookmarkViewMode } from '@/state/useBookmarkViewMode';
 import classes from './Discover.module.scss';
 
 type DiscoverFeedProps = {
@@ -22,18 +23,20 @@ export default function DiscoverFeed({ initialBookmarks, category, locale }: Dis
     const [page, setPage] = useState(1); // Initial data is page 0
     const [hasMore, setHasMore] = useState(true);
     const [loading, setLoading] = useState(false);
-    const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+    const [viewMode, setViewMode] = useBookmarkViewMode();
+    const [prevCategory, setPrevCategory] = useState(category);
+    const [prevInitialBookmarks, setPrevInitialBookmarks] = useState(initialBookmarks);
 
-    useEffect(() => {
-        const savedMode = localStorage.getItem('rito_bookmark_view_mode') as 'grid' | 'list' | null;
-        if (savedMode === 'grid' || savedMode === 'list') {
-            setViewMode(savedMode);
-        }
-    }, []);
+    if (prevCategory !== category || prevInitialBookmarks !== initialBookmarks) {
+        setPrevCategory(category);
+        setPrevInitialBookmarks(initialBookmarks);
+        setBookmarks(initialBookmarks);
+        setPage(1);
+        setHasMore(true);
+    }
 
     const handleViewModeChange = (mode: 'grid' | 'list') => {
         setViewMode(mode);
-        localStorage.setItem('rito_bookmark_view_mode', mode);
     };
 
     // Keep track of Uris to avoid duplication across pages
@@ -99,16 +102,16 @@ export default function DiscoverFeed({ initialBookmarks, category, locale }: Dis
     }, [category, page]);
 
     useEffect(() => {
-        setBookmarks(initialBookmarks);
-        setPage(1);
-        setHasMore(true);
         seenUris.current = new Set(initialBookmarks.map(b => b.uri));
         seenSubjects.current = new Set(initialBookmarks.map(b => stripTrackingParams(b.subject.endsWith('/') ? b.subject.slice(0, -1) : b.subject)));
     }, [category, initialBookmarks]);
 
     useEffect(() => {
         if (entry?.isIntersecting && hasMore && !loading) {
-            loadMore();
+            const timer = setTimeout(() => {
+                void loadMore();
+            }, 0);
+            return () => clearTimeout(timer);
         }
     }, [entry, hasMore, loading, loadMore]);
 
@@ -133,7 +136,8 @@ export default function DiscoverFeed({ initialBookmarks, category, locale }: Dis
             ];
 
         const bookmarkCount = b.commentCount || 0;
-        const displayDate = new Date(b.createdAt || b.created_at || Date.now());
+        const rawDate = b.createdAt || b.created_at;
+        const displayDate = rawDate ? new Date(rawDate) : undefined;
 
         if (viewMode === 'list') {
             return (

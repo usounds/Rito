@@ -70,13 +70,18 @@ export function SearchForm({
     const initialTagsKey = JSON.stringify(initialTagsFromParams);
 
     // URLやPropsが変わった時に tags を同期
-    useEffect(() => {
-        setTags(JSON.parse(initialTagsKey));
-    }, [initialTagsKey]);
+    const [prevInitialTagsKey, setPrevInitialTagsKey] = useState(initialTagsKey);
+    if (initialTagsKey !== prevInitialTagsKey) {
+        setPrevInitialTagsKey(initialTagsKey);
+        setTags(initialTagsFromParams);
+    }
 
     // 初期ロードおよびタグ変更時に関連タグを再取得
     useEffect(() => {
-        fetchRelatedTags(tags);
+        const timer = setTimeout(() => {
+            void fetchRelatedTags(tags);
+        }, 0);
+        return () => clearTimeout(timer);
     }, [tags, fetchRelatedTags]);
 
     const handleSubmit = (e: React.FormEvent) => {

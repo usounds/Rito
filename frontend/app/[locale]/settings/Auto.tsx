@@ -96,7 +96,10 @@ export function Auto() {
 
     useEffect(() => {
         if (userProf) {
-            fetchStatus();
+            const timer = setTimeout(() => {
+                void fetchStatus();
+            }, 0);
+            return () => clearTimeout(timer);
         }
     }, [userProf, fetchStatus]);
 
@@ -310,7 +313,10 @@ export function Auto() {
 
     useEffect(() => {
         if (activeDid) {
-            checkSpace();
+            const timer = setTimeout(() => {
+                void checkSpace();
+            }, 0);
+            return () => clearTimeout(timer);
         }
     }, [activeDid, checkSpace]);
 

@@ -63,7 +63,7 @@ jobs:
 
       - name: Typecheck Backend
         working-directory: backend
-        run: pnpm exec tsc --noEmit
+        run: pnpm exec tsc --noEmit --noUnusedLocals --noUnusedParameters
 
       - name: Test Backend
         working-directory: backend

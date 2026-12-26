@@ -61,6 +61,10 @@ jobs:
         working-directory: frontend
         run: pnpm run prisma:generate
 
+      - name: Lint Frontend
+        working-directory: frontend
+        run: pnpm run lint
+
       - name: Typecheck Frontend
         working-directory: frontend
         run: pnpm exec tsc --noEmit

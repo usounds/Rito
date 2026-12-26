@@ -141,7 +141,16 @@ export function buildDnsTxtSubdomain(nsid: string): string {
 /**
  * Extract unique links from post facets and embed
  */
-export function extractLinksFromPost(record: any): string[] {
+type PostRecordLike = {
+    embed?: {
+        $type?: string;
+        external?: {
+            uri?: string;
+        };
+    };
+};
+
+export function extractLinksFromPost(record: PostRecordLike): string[] {
     const links: string[] = [];
 
     if (record.embed?.$type === 'app.bsky.embed.external' && record.embed.external?.uri) {

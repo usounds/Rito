@@ -27,7 +27,7 @@ function getSafeText(
   fallbackEn: string
 ): string {
   try {
-    return t.has(key as any) ? t(key as any) : (locale === 'ja' ? fallbackJa : fallbackEn);
+    return t.has(key as Parameters<typeof t.has>[0]) ? t(key as Parameters<typeof t>[0]) : (locale === 'ja' ? fallbackJa : fallbackEn);
   } catch {
     return locale === 'ja' ? fallbackJa : fallbackEn;
   }

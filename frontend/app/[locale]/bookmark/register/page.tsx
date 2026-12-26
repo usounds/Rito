@@ -278,7 +278,7 @@ export default function RegistBookmarkPage() {
 
         fetchBookmark();
 
-    }, [subjectParam, titleParam, locale, aturi, isPrivateTarget, activeDid]);
+    }, [subjectParam, titleParam, locale, aturi, isPrivateTarget, activeDid, isSpaceLink, textParam, urlParam]);
 
 
     function isValidTangledUrl(url: string, userProfHandle: string): boolean {

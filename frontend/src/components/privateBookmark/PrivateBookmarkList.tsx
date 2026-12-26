@@ -11,7 +11,6 @@ import {
   SimpleGrid,
   Stack,
   TagsInput,
-  Text,
   TextInput,
   Tooltip,
 } from '@mantine/core';
@@ -39,7 +38,7 @@ import classes from './PrivateBookmark.module.scss';
 export function PrivateBookmarkList() {
   const activeDid = useXrpcAgentStore((state) => state.activeDid);
   const locale = useLocale();
-  const messages = useMessages() as any;
+  const messages = useMessages();
 
   const {
     bookmarks,
@@ -70,7 +69,10 @@ export function PrivateBookmarkList() {
   const requestGenerationRef = useRef(0);
 
   const isCurrentOwner = Boolean(activeDid && loadedForDid === activeDid);
-  const visibleBookmarks = isCurrentOwner ? bookmarks : [];
+  const visibleBookmarks = useMemo(
+    () => (isCurrentOwner ? bookmarks : []),
+    [isCurrentOwner, bookmarks]
+  );
   const visibleCapabilityStatus = isCurrentOwner ? capabilityStatus : 'idle';
   const visibleStatusMessage = isCurrentOwner ? statusMessage : null;
   const visibleError = isCurrentOwner ? error : null;
@@ -130,9 +132,9 @@ export function PrivateBookmarkList() {
           setBookmarks(initialBookmarks, nextCursor, !!nextCursor);
         }
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (isCurrentRequest()) {
-        setError(err?.message || 'Failed to initialize private bookmarks');
+        setError((err instanceof Error ? err.message : '') || 'Failed to initialize private bookmarks');
       }
     } finally {
       if (isCurrentRequest()) {
@@ -224,10 +226,10 @@ export function PrivateBookmarkList() {
   const handleAuthorize = async () => {
     try {
       await requestPrivateAuthorization();
-    } catch (err: any) {
+    } catch (err: unknown) {
       notifications.show({
         title: messages.privateBookmark?.inform?.authFailedTitle || '認可の開始に失敗しました',
-        message: err?.message || messages.privateBookmark?.inform?.authFailed || 'OAuth認可画面への遷移に失敗しました。',
+        message: (err instanceof Error ? err.message : '') || messages.privateBookmark?.inform?.authFailed || 'OAuth認可画面への遷移に失敗しました。',
         color: 'red',
       });
     }

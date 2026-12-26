@@ -254,8 +254,8 @@ async function startStream(postCollectionEnabled: boolean): Promise<void> {
 
         if (event.time) {
           latestEventTimeUs = (new Date(event.time).getTime() * 1000).toString();
-        } else if ('timeUs' in event && typeof (event as any).timeUs === 'number') {
-          latestEventTimeUs = (event as any).timeUs.toString();
+        } else if ('timeUs' in event && typeof event.timeUs === 'number') {
+          latestEventTimeUs = event.timeUs.toString();
         } else {
           latestEventTimeUs = event.seq.toString();
         }

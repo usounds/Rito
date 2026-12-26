@@ -47,9 +47,12 @@ export function Authentication({ lang = 'ja' }: { lang?: string }) {
   const setHandle = useXrpcAgentStore(state => state.setHandle);
   const messages = useMessages();
   const loader = useTopLoader();
+  const didResetRef = useRef(false);
 
   // ブラウザバック対策: マウント時に通知をクリアし、ロード状態をリセット
   useEffect(() => {
+    if (didResetRef.current) return;
+    didResetRef.current = true;
     notifications.clean();
     if (loader) {
       loader.done();
@@ -57,7 +60,7 @@ export function Authentication({ lang = 'ja' }: { lang?: string }) {
     setIsBlueskyLoading(false);
     setIsAtPassportLoading(false);
     setIsLoginProcess(false);
-  }, []); // 初回表示時のみ実行
+  }, [loader, setIsLoginProcess]); // 初回表示時のみ実行
 
   const form = useForm({
     initialValues: {
@@ -237,7 +240,7 @@ export function Authentication({ lang = 'ja' }: { lang?: string }) {
         fallback,
       });
 
-      const targetHandle = assistResult?.username || (assistResult as any)?.handle;
+      const targetHandle = assistResult?.username || (assistResult as { handle?: string } | null | undefined)?.handle;
       if (targetHandle) {
         const cleanHandle = targetHandle.replace(/^@/, '');
         form.setFieldValue("handle", cleanHandle);

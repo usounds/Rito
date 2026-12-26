@@ -78,12 +78,13 @@ export async function GET(req: NextRequest) {
             ...response.data,
             collections: aggregated // 集計済みのものを返す
         });
-    } catch (e: any) {
-        if (e.message?.includes("The session was deleted by another process")) {
-            console.warn("[repo-collections] Session lost detected:", e.message);
+    } catch (e: unknown) {
+        const message = e instanceof Error ? e.message : String(e);
+        if (message.includes("The session was deleted by another process")) {
+            console.warn("[repo-collections] Session lost detected:", message);
             return new NextResponse("Unauthorized", { status: 401 });
         }
-        console.error("[repo-collections] Unexpected error:", e.message || e);
+        console.error("[repo-collections] Unexpected error:", e instanceof Error ? e.message : e);
         return new NextResponse("Internal Server Error", { status: 500 });
     }
 }

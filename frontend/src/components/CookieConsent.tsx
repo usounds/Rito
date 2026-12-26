@@ -39,8 +39,11 @@ export function CookieConsent({ locale }: CookieConsentProps) {
     document.cookie = `cookie-consent=${value}; expires=${expires.toUTCString()}; path=/; SameSite=Lax; Secure`;
 
     // Google Analytics の同意ステータスを更新
-    if (typeof window !== 'undefined' && (window as any).gtag) {
-      (window as any).gtag('consent', 'update', {
+    const gtagWindow = typeof window !== 'undefined'
+      ? (window as Window & { gtag?: (...args: unknown[]) => void })
+      : undefined;
+    if (gtagWindow?.gtag) {
+      gtagWindow.gtag('consent', 'update', {
         'analytics_storage': value,
         'ad_storage': value,
         'ad_user_data': value,

@@ -5,7 +5,6 @@ import { prisma, models } from '@/logic/HandlePrismaClient';
 import { Alert, Container } from '@mantine/core';
 import { Info } from 'lucide-react';
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { routing } from "@/i18n/routing";
 import type { Metadata } from "next";
 import { getBaseUrl, getDefaultOgImage, getPublicPageAlternates } from "@/seo/publicPages";
 

@@ -9,6 +9,12 @@ on:
       - '.github/workflows/docker-backend.yml'
     tags:
       - 'v*'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'backend/**'
+      - '.github/workflows/docker-backend.yml'
   workflow_dispatch:
 
 concurrency:
@@ -34,6 +40,32 @@ jobs:
 
       - name: Check Prisma schema parity
         run: cmp backend/prisma/schema.prisma frontend/prisma/schema.prisma
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+
+      - name: Install Backend dependencies
+        working-directory: backend
+        run: pnpm install --prefer-offline --frozen-lockfile
+
+      - name: Generate Prisma contract
+        working-directory: backend
+        run: pnpm run prisma:generate
+
+      - name: Typecheck Backend
+        working-directory: backend
+        run: pnpm exec tsc --noEmit
+
+      - name: Test Backend
+        working-directory: backend
+        run: pnpm test
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4

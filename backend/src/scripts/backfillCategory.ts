@@ -2,13 +2,10 @@ import 'dotenv/config';
 import { or } from '@prisma/orm-postgres/orm-client';
 import { prisma, closeDatabase } from '../db.js';
 import OpenAI from "openai";
-import pLimit from "p-limit";
 
 const client = new OpenAI({
     apiKey: process.env.OPENAI_API_KEY,
 });
-
-const dbLimit = pLimit(5);
 
 /**
  * ブックマークのタイトル、説明、コメント、タグからカテゴリーを分類する (index.ts から移植)

@@ -67,11 +67,11 @@ export async function POST(req: NextRequest) {
     response.cookies.delete({ name: "CSRF_TOKEN", path: "/" });
 
     return response;
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("OAuth authorize-private error:", err);
     return NextResponse.json(
       {
-        error: err?.message || "Failed to authorize private space on PDS",
+        error: (err instanceof Error ? err.message : '') || "Failed to authorize private space on PDS",
       },
       { status: 500 }
     );

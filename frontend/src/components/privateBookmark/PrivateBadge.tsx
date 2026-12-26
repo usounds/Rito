@@ -8,7 +8,7 @@ interface PrivateBadgeProps {
 }
 
 export function PrivateBadge({ size = 'sm' }: PrivateBadgeProps) {
-  const messages = useMessages() as any;
+  const messages = useMessages();
 
   return (
     <Badge

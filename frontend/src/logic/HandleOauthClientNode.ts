@@ -2,7 +2,7 @@
 import { NodeOAuthClient, NodeSavedState, NodeSavedSession } from '@atproto/oauth-client-node'
 import { JoseKey } from '@atproto/jwk-jose'
 import { models } from '@/logic/HandlePrismaClient'
-import { SCOPE, ALL_SCOPES } from "@/type/OauthConstants"
+import { ALL_SCOPES } from "@/type/OauthConstants"
 export { verifySignedDid } from './signedDid'
 
 export async function getOAuthClient() {

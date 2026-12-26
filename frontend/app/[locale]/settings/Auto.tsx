@@ -1,17 +1,17 @@
 "use client";
 import { Authentication } from "@/components/Authentication";
 import { useXrpcAgentStore } from "@/state/XrpcAgent";
-import { Alert, Avatar, Badge, Button, Group, Loader, Modal, Paper, Stack, Switch, Text, Title, SegmentedControl } from '@mantine/core';
+import { Alert, Avatar, Button, Group, Loader, Modal, Paper, Stack, Switch, Text, Title, SegmentedControl } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useLocale, useMessages } from 'next-intl';
 import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { usePreferenceStore } from '@/state/Preference';
-import { AlertCircle, CheckCircle2, Lock, Save, ShieldAlert, Sparkles, Trash2 } from 'lucide-react';
+import { CheckCircle2, Lock, Save, ShieldAlert, Sparkles, Trash2 } from 'lucide-react';
 import { checkSpaceCapability, deletePrivateBookmarkSpace, initializeSpace, requestPrivateAuthorization } from '@/logic/privateBookmark/pdsClient';
 import { PdsCapabilityStatus } from '@/logic/privateBookmark/types';
 
 export function Auto() {
-    const messages = useMessages() as any;
+    const messages = useMessages();
     const locale = useLocale();
     const [loginOpened, setLoginOpened] = useState(false);
     const isLoginProcess = useXrpcAgentStore(state => state.isLoginProcess);
@@ -29,7 +29,6 @@ export function Auto() {
 
     // Private Bookmark Space capability state
     const [spaceStatus, setSpaceStatus] = useState<PdsCapabilityStatus>('checking');
-    const [spaceMessage, setSpaceMessage] = useState<string | null>(null);
     const [isInitializingSpace, setIsInitializingSpace] = useState(false);
     const [deleteSpaceOpened, setDeleteSpaceOpened] = useState(false);
     const [isDeletingSpace, setIsDeletingSpace] = useState(false);
@@ -304,7 +303,6 @@ export function Auto() {
         try {
             const res = await checkSpaceCapability(activeDid);
             setSpaceStatus(res.status);
-            setSpaceMessage(res.message || null);
         } catch {
             setSpaceStatus('error');
         }
@@ -371,7 +369,6 @@ export function Auto() {
                 setDeleteSpaceOpened(false);
                 setSpaceDeleteTargetDid(null);
                 setSpaceStatus('needs_space');
-                setSpaceMessage('Space is not created yet');
                 notifications.show({
                     title: messages.settings.section.privateBookmark?.deleteSuccessTitle || '退会しました',
                     message: messages.settings.section.privateBookmark?.deleteSuccess || 'プライベートブックマーク用Spaceを削除しました。',
@@ -392,10 +389,10 @@ export function Auto() {
     const handleAuthorize = async () => {
         try {
             await requestPrivateAuthorization();
-        } catch (err: any) {
+        } catch (err: unknown) {
             notifications.show({
                 title: messages.privateBookmark?.inform?.authFailedTitle || '認可エラー',
-                message: err?.message || messages.privateBookmark?.inform?.authFailed || 'OAuth認可の開始に失敗しました。',
+                message: (err instanceof Error ? err.message : '') || messages.privateBookmark?.inform?.authFailed || 'OAuth認可の開始に失敗しました。',
                 color: 'red',
             });
         }

@@ -15,6 +15,7 @@ export default [
       '**/__tests__/**',
       'next-env.d.ts',
       'src/lexicons/**',
+      'src/generated/**',
     ],
   },
 

@@ -142,8 +142,8 @@ export async function initializeSpace(did: string): Promise<{ success: boolean; 
     }
 
     return { success: false, error: data.message || `Failed to create space (${res.status})` };
-  } catch (err: any) {
-    return { success: false, error: err?.message || 'Network error initializing space' };
+  } catch (err: unknown) {
+    return { success: false, error: (err instanceof Error ? err.message : '') || 'Network error initializing space' };
   }
 }
 
@@ -215,13 +215,28 @@ export async function listPrivateBookmarks(
       return { bookmarks: [], cursor: null, error: errData.message || `Failed to fetch private bookmarks (${res.status})` };
     }
 
+    type RawSpaceRecord = {
+      uri?: string;
+      cid?: string;
+      rkey?: string;
+      value?: {
+        subject?: string;
+        comments?: PrivateBookmarkItem['comments'];
+        tags?: string[];
+        ogpTitle?: string;
+        ogpDescription?: string;
+        ogpImage?: string;
+        createdAt?: string;
+      };
+    };
+
     const data = await res.json();
-    const records = data.records || [];
+    const records: RawSpaceRecord[] = Array.isArray(data.records) ? data.records : [];
     const nextCursor = data.cursor || null;
 
-    const bookmarks: PrivateBookmarkItem[] = records.map((item: any) => {
+    const bookmarks: PrivateBookmarkItem[] = records.map((item) => {
       const val = item.value || {};
-      const rkey = item.uri ? item.uri.split('/').pop() : item.rkey;
+      const rkey = (item.uri ? item.uri.split('/').pop() : item.rkey) || '';
       return {
         uri: item.uri || getRecordUri(did, rkey),
         cid: item.cid,
@@ -237,8 +252,8 @@ export async function listPrivateBookmarks(
     });
 
     return { bookmarks, cursor: nextCursor };
-  } catch (err: any) {
-    return { bookmarks: [], cursor: null, error: err?.message || 'Failed to list records' };
+  } catch (err: unknown) {
+    return { bookmarks: [], cursor: null, error: (err instanceof Error ? err.message : '') || 'Failed to list records' };
   }
 }
 
@@ -288,8 +303,8 @@ export async function getPrivateBookmarkRecord(
         createdAt: val.createdAt || new Date().toISOString(),
       },
     };
-  } catch (err: any) {
-    return { bookmark: null, error: err?.message || 'Network error fetching record' };
+  } catch (err: unknown) {
+    return { bookmark: null, error: (err instanceof Error ? err.message : '') || 'Network error fetching record' };
   }
 }
 
@@ -353,10 +368,10 @@ export async function createPrivateBookmarkRecord(
       success: false,
       error: errData.message || errData.error || `Failed to create private bookmark (${res.status})`,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     return {
       success: false,
-      error: err?.message || 'Network error creating private bookmark',
+      error: (err instanceof Error ? err.message : '') || 'Network error creating private bookmark',
     };
   }
 }
@@ -391,7 +406,7 @@ export async function deletePrivateBookmarkRecord(
     }
     const data = await res.json().catch(() => ({}));
     return { success: false, error: data.message || `Failed to delete record (${res.status})` };
-  } catch (err: any) {
-    return { success: false, error: err?.message || 'Network error deleting record' };
+  } catch (err: unknown) {
+    return { success: false, error: (err instanceof Error ? err.message : '') || 'Network error deleting record' };
   }
 }

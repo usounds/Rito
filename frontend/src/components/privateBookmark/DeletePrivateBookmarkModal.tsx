@@ -18,7 +18,7 @@ export function DeletePrivateBookmarkModal({
   title,
 }: DeletePrivateBookmarkModalProps) {
   const [loading, setLoading] = useState(false);
-  const messages = useMessages() as any;
+  const messages = useMessages();
 
   const handleDelete = async () => {
     setLoading(true);

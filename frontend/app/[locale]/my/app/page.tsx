@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { useXrpcAgentStore } from '@/state/XrpcAgent';
-import { aggregateNsids, nsidToDomain } from '@/logic/HandleNsidAggregation';
+import { nsidToDomain } from '@/logic/HandleNsidAggregation';
 import { Article } from '@/components/bookmarkcard/Article';
 import Breadcrumbs from "@/components/Breadcrumbs";
-import { SimpleGrid, Container, Title, Text, Center, Loader, Stack, Box } from '@mantine/core';
-import { useLocale, useMessages, useTranslations } from 'next-intl';
+import { SimpleGrid, Container, Text, Center, Loader, Stack, Box } from '@mantine/core';
+import { useMessages, useTranslations } from 'next-intl';
 import { LoginButtonOrUser } from '@/components/header/LoginButtonOrUser';
 import animationClasses from '../../bookmark/search/latestbookmark/LatestBookmark.module.scss';
 import { stripTrackingParams } from "@/logic/stripTrackingParams";
@@ -27,7 +27,6 @@ type SchemaResult = {
 
 export default function MyAppsPage() {
     const { activeDid } = useXrpcAgentStore();
-    const locale = useLocale();
     const messages = useMessages();
     const t = useTranslations();
     const [loading, setLoading] = useState(true);
@@ -74,9 +73,9 @@ export default function MyAppsPage() {
                 const appsList = collections.map(nsid => bookmarkData.results[nsid]);
                 setApps(appsList);
 
-            } catch (err: any) {
+            } catch (err: unknown) {
                 console.error(err);
-                setError(err.message || 'Error loading apps');
+                setError(err instanceof Error ? err.message : 'Error loading apps');
             } finally {
                 setLoading(false);
             }

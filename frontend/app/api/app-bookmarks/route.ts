@@ -12,7 +12,18 @@ export async function GET(req: NextRequest) {
         }
 
         const nsids = nsidsParam.split(",");
-        const results: Record<string, any> = {};
+        type AppBookmarkResult = {
+            nsid: string;
+            ogpTitle?: string | null;
+            ogpDescription?: string | null;
+            ogpImage?: string | null;
+            tags?: string[];
+            moderations?: unknown[];
+            verified?: boolean;
+            indexedAt?: string;
+            error?: string;
+        };
+        const results: Record<string, AppBookmarkResult> = {};
 
         // ドメインとURLの候補を生成
         const nsidToUrlMap: Record<string, string[]> = {};
@@ -70,7 +81,7 @@ export async function GET(req: NextRequest) {
         }
 
         return NextResponse.json({ results });
-    } catch (err: any) {
+    } catch (err: unknown) {
         console.error("[app-bookmarks] Error:", err);
         return NextResponse.json({ error: "Internal server error" }, { status: 500 });
     }

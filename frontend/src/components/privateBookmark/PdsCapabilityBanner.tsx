@@ -19,7 +19,7 @@ export function PdsCapabilityBanner({
   onAuthorize,
   isInitializing,
 }: PdsCapabilityBannerProps) {
-  const messages = useMessages() as any;
+  const messages = useMessages();
 
   if (status === 'ready' || status === 'idle') {
     return null;

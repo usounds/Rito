@@ -101,14 +101,18 @@ export function LoginButtonOrUser({ closeDrawer }: LoginButtonOrUserProps) {
         return () => window.removeEventListener('resize', updateSize)
     }, [])
 
+    const didResetRef = useRef(false);
+
     useEffect(() => {
+        if (didResetRef.current) return;
+        didResetRef.current = true;
         // マウント時に状態をリセット (ブラウザバック対策)
         notifications.clean();
         if (loader) {
             loader.done();
         }
         setIsLoginProcess(false);
-    }, []);
+    }, [loader, setIsLoginProcess]);
 
     const duplicate = useRef(false);
 
@@ -284,7 +288,7 @@ export function LoginButtonOrUser({ closeDrawer }: LoginButtonOrUserProps) {
                 setIsLoginProcess(false);
             }
         })();
-    }, [handle, activeDid, setIsLoginProcess, setTagRanking, setUserProf, setActiveDid, setMyBookmark, tagRanking.length, messages, loader]);
+    }, [handle, activeDid, isLoginProcess, setIsLoginProcess, setTagRanking, setUserProf, setActiveDid, setMyBookmark, tagRanking.length, messages, loader]);
 
     useEffect(() => {
         if (!activeDid) return;

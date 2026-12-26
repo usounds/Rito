@@ -212,12 +212,17 @@ export async function proxySpaceXrpc(req: NextRequest, options: ProxyXrpcOptions
       }
     }
 
+    type SessionWithFetch = {
+      fetchHandler?: typeof fetch;
+      fetch?: typeof fetch;
+    };
+    const sessionWithFetch = session as unknown as SessionWithFetch;
     const requestPath = `${queryUrl.pathname}${queryUrl.search}`;
     const fetchFn =
-      typeof (session as any).fetchHandler === "function"
-        ? (session as any).fetchHandler.bind(session)
-        : typeof (session as any).fetch === "function"
-        ? (session as any).fetch.bind(session)
+      typeof sessionWithFetch.fetchHandler === "function"
+        ? sessionWithFetch.fetchHandler.bind(session)
+        : typeof sessionWithFetch.fetch === "function"
+        ? sessionWithFetch.fetch.bind(session)
         : fetch;
 
     let fetchRes: Response;
@@ -289,19 +294,30 @@ export async function proxySpaceXrpc(req: NextRequest, options: ProxyXrpcOptions
     }
 
     return response;
-  } catch (err: any) {
-    let errorCode = err?.error || "SpaceError";
-    let message = err?.message || err?.error || "Space XRPC call failed";
+  } catch (err: unknown) {
+    type SpaceErrorLike = {
+      error?: string;
+      message?: string;
+      status?: number;
+      statusCode?: number;
+      code?: string;
+      cause?: { code?: string };
+    };
+    const errorObj = (typeof err === "object" && err !== null ? err : {}) as SpaceErrorLike;
+    const errMessage = err instanceof Error ? err.message : errorObj.message;
+
+    let errorCode = errorObj.error || "SpaceError";
+    let message = errMessage || errorObj.error || "Space XRPC call failed";
     let status =
-      err?.status ||
-      err?.statusCode ||
-      (err?.message?.includes("NotFound") || err?.error === "SpaceNotFound" ? 404 : 500);
+      errorObj.status ||
+      errorObj.statusCode ||
+      (errMessage?.includes("NotFound") || errorObj.error === "SpaceNotFound" ? 404 : 500);
 
     const isSocketError =
-      err?.code === "UND_ERR_SOCKET" ||
-      err?.message?.includes("UND_ERR_SOCKET") ||
-      err?.cause?.code === "UND_ERR_SOCKET" ||
-      err?.message?.includes("other side closed");
+      errorObj.code === "UND_ERR_SOCKET" ||
+      errMessage?.includes("UND_ERR_SOCKET") ||
+      errorObj.cause?.code === "UND_ERR_SOCKET" ||
+      errMessage?.includes("other side closed");
 
     if (isSocketError) {
       errorCode = "PdsNotSupported";

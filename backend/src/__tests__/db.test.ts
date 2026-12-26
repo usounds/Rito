@@ -44,7 +44,7 @@ function createDbService(prisma: typeof mockPrisma) {
     const dbLimit = async <T>(fn: () => Promise<T>): Promise<T> => fn();
 
     return {
-        async loadCursor(epochUsToDateTime: (cursor: string | number) => string): Promise<string> {
+        async loadCursor(_epochUsToDateTime: (cursor: string | number) => string): Promise<string> {
             try {
                 const indexRecord = await prisma.jetstreamIndex.findUnique({
                     where: { service: 'rito' }

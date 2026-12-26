@@ -52,7 +52,7 @@
     "next": "^16.5.3",
     "next-intl": "^4.17.5",
     "nextjs-toploader": "^3.9.17",
-    "open-graph-scraper": "^6.14.2",
+    "parse5-sax-parser": "^8.0.1",
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

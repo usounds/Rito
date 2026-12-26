@@ -1,17 +1,8 @@
 // frontend/app/api/fetchOgp/route.ts
 import { NextRequest, NextResponse } from 'next/server';
-import ogs from 'open-graph-scraper';
+import { extractOgp } from '@/logic/extractOgp';
 import { fetchSafeRemoteHtml, SafeRemoteHtmlError } from '@/logic/safeRemoteHtml';
 import { verifySignedDid } from '@/logic/HandleOauthClientNode';
-
-function normalizeRemoteUrl(value: string, baseUrl: string): string | undefined {
-  try {
-    const url = new URL(value, baseUrl);
-    return url.protocol === 'http:' || url.protocol === 'https:' ? url.toString() : undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 export async function GET(request: NextRequest) {
   const signedDid = request.cookies.get('USER_DID')?.value;
@@ -31,25 +22,10 @@ export async function GET(request: NextRequest) {
 
   try {
     const { html, finalUrl } = await fetchSafeRemoteHtml(url);
-    const data = await ogs({
-      html,
-    });
-
-    if (data.result) {
-      if (data.result.ogTitle) data.result.ogTitle = data.result.ogTitle.slice(0, 255);
-      if (data.result.ogDescription) data.result.ogDescription = data.result.ogDescription.slice(0, 255);
-      if (Array.isArray(data.result.ogImage)) {
-        data.result.ogImage = data.result.ogImage
-          .map((image) => {
-            const normalizedUrl = image.url ? normalizeRemoteUrl(image.url, finalUrl) : undefined;
-            return normalizedUrl ? { ...image, url: normalizedUrl } : null;
-          })
-          .filter((image): image is NonNullable<typeof image> => image !== null);
-      }
-    }
+    const result = await extractOgp(html, finalUrl);
 
     return NextResponse.json(
-      { result: data.result },
+      { result },
       { status: 200, headers: { 'Cache-Control': 'private, no-store' } },
     );
   } catch (err) {

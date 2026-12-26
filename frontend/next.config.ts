@@ -15,6 +15,7 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ["@mantine/core", "@mantine/hooks", "lucide-react"],
     cpus: 1,
+    turbopackFileSystemCacheForBuild: false,
   },
 
   turbopack: {

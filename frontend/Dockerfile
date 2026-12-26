@@ -34,8 +34,7 @@ ENV NODE_OPTIONS="--max-old-space-size=2048"
 # Uncomment the following line in case you want to disable telemetry during the build.
 # ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN --mount=type=cache,id=rito-frontend-next,target=/app/.next/cache,sharing=locked \
-    pnpm exec next build
+RUN pnpm exec next build
 
 # Production image, copy all the files and run next
 FROM base AS runner

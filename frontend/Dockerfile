@@ -9,10 +9,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 FROM base AS deps
 WORKDIR /app
 
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc* ./
+COPY package.json ./
 RUN npm install --global "$(node --print 'require("./package.json").packageManager')"
+COPY pnpm-lock.yaml pnpm-workspace.yaml .npmrc* ./
 RUN --mount=type=cache,id=rito-frontend-pnpm,target=/pnpm/store,sharing=locked \
-    pnpm install --frozen-lockfile --store-dir=/pnpm/store
+    pnpm install --prefer-offline --frozen-lockfile --store-dir=/pnpm/store
 
 
 # Rebuild the source code only when needed

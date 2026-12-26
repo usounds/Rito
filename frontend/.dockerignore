@@ -44,3 +44,15 @@ vitest.config.ts
 
 src/generated/contract.json
 src/generated/contract.d.ts
+
+.cache
+.tmp
+.serena
+.gemini
+.agents
+.github
+.example.env*
+scripts/
+apphosting.yaml
+firebase.json
+check-db.js

@@ -1,6 +1,6 @@
 // Note : Include Prisma Client. Please use Server Components or APIs only. 
 import { RawBookmark, Bookmark } from '@/type/ApiTypes'
-import { PrismaClient } from '@prisma/client';
+import type { prisma as client } from './HandlePrismaClient';
 import { stripTrackingParams } from './stripTrackingParams';
 
 
@@ -48,7 +48,7 @@ export function normalizeBookmarks(raw: RawBookmark[]): Bookmark[] {
 }
 export async function enrichBookmarks(
   bookmarks: RawBookmark[],
-  prisma: PrismaClient,
+  prisma: typeof client,
 ): Promise<(Bookmark & { likes: string[]; commentCount: number })[]> {
   const normalized = normalizeBookmarks(bookmarks);
 
@@ -64,15 +64,7 @@ export async function enrichBookmarks(
   }))];
 
   // 2. Bookmark テーブル検索（完全一致 + startsWith でトラッキングパラメータ付きも取得）
-  const bookmarksFromDb = await prisma.bookmark.findMany({
-    where: {
-      OR: [
-        { subject: { in: subjectVariants } },
-        ...baseUrls.map(url => ({ subject: { startsWith: url } })),
-      ]
-    },
-    select: { uri: true, subject: true },
-  });
+  const bookmarksFromDb = await prisma.bookmark.subjects(subjectVariants, baseUrls);
 
   // 正規化した subject でフィルタ（startsWith の誤マッチを除外）
   const validBaseUrls = new Set(baseUrls);
@@ -111,10 +103,7 @@ export async function enrichBookmarks(
     ...filteredBookmarksFromDb.map(b => b.uri),
   ];
 
-  const likes = await prisma.like.findMany({
-    where: { subject: { in: targets } },
-    select: { subject: true, aturi: true },
-  });
+  const likes = await prisma.like.subjects(targets);
 
   // 4. uri → like.atUri[]
   const uriLikesMap: Record<string, string[]> = {};

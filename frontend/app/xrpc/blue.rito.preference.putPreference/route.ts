@@ -44,23 +44,13 @@ export async function POST(req: NextRequest) {
 
   if (enableAutoGenerateBookmark) {
     // true の場合は INSERT（存在しなければ作成）
-    await prisma.postToBookmark.upsert({
-      where: { sub: did },
-      update: {lang},       // 既に存在していれば何もしない
-      create: { sub: did }
-    })
+    await prisma.postToBookmark.save(did, lang)
   } else {
     // false の場合は DELETE（存在すれば削除）
-    await prisma.postToBookmark.deleteMany({
-      where: { sub: did }
-    })
+    await prisma.postToBookmark.remove(did)
   }
   
-  await prisma.userDidHandle.upsert({
-    where: { did },
-    update: { unblur_moderation_categories: unblurModerationCategories },
-    create: { did, unblur_moderation_categories: unblurModerationCategories }
-  })
+  await prisma.userDidHandle.save(did, unblurModerationCategories)
 
   // 結果として enableAutoGenerateBookmark の状態を返す
   return NextResponse.json({

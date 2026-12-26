@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getOAuthClient } from '@/logic/HandleOauthClientNode'
-import { prisma } from '@/logic/HandlePrismaClient'
+import { models } from '@/logic/HandlePrismaClient'
 import { Agent } from "@atproto/api";
 import { signDid } from '@/logic/signedDid';
 
@@ -29,10 +29,7 @@ export async function GET(req: NextRequest) {
     await agent.getProfile({ actor: agent.did || '' });
 
     // ログイン成功時にのみ updatedAt を更新する
-    await prisma.nodeOAuthSession.update({
-      where: { key: session.sub },
-      data: { updatedAt: new Date() },
-    }).catch((e: unknown) => {
+    await models.NodeOAuthSession.where({ key: session.sub }).updateFirst({ updatedAt: new Date() }).catch((e: unknown) => {
       const message = e instanceof Error ? e.message : "unknown error";
       console.error('Failed to update session updatedAt', message);
     });

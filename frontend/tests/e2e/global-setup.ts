@@ -21,7 +21,7 @@ async function globalSetup() {
   console.log('--- Setting up Database Schema and Seed ---');
   try {
     const dbUrl = 'postgresql://postgres:test@localhost:5433/rito_test';
-    execSync('pnpm exec prisma db push', {
+    execSync('pnpm run prisma:generate && pnpm run prisma:apply', {
       cwd: projectRoot,
       env: { ...process.env, DATABASE_URL: dbUrl },
       stdio: 'inherit',

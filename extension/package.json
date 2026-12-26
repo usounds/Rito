@@ -2,13 +2,13 @@
   "name": "rito-extension",
   "version": "1.2.7",
   "type": "module",
-  "packageManager": "pnpm@11.24.0",
+  "packageManager": "pnpm@12.31.0",
   "description": "Rito's browser extension for bookmarking.",
   "private": true,
   "scripts": {
     "dev": "wxt",
     "dev:firefox": "wxt -b firefox",
-    "update": "pnpm dlx npm-check-updates -u && pnpm install && pnpm update",
+    "update": "pnpm dlx npm-check-updates --cooldown 1 -u && pnpm install && pnpm update",
     "build": "wxt build && wxt build -b firefox",
     "zip": "wxt zip && wxt zip -b firefox --sources",
     "postinstall": "wxt prepare",
@@ -18,20 +18,20 @@
     "lex-gen": "lex-cli generate -c ./lex.config.js"
   },
   "dependencies": {
-    "@atcute/bluesky-richtext-builder": "^4.0.1",
-    "@atcute/client": "^5.1.2",
-    "@atcute/lexicons": "^2.1.1",
-    "@atcute/tid": "^1.1.4",
+    "@atcute/bluesky-richtext-builder": "^5.0.0",
+    "@atcute/client": "^6.0.0",
+    "@atcute/lexicons": "^3.0.2",
+    "@atcute/tid": "^1.1.5",
     "heroicons": "^2.2.0",
     "tinyld": "^1.3.4"
   },
   "devDependencies": {
-    "@atcute/lex-cli": "^3.4.0",
-    "@types/chrome": "^0.2.9",
+    "@atcute/lex-cli": "^4.0.1",
+    "@types/chrome": "^0.3.10",
     "@types/node": "^26.6.12",
     "dotenv-cli": "^11.1.0",
     "typescript": "^7.1.2",
-    "vite": "^8.4.4",
+    "vite": "^8.4.6",
     "wxt": "^0.21.5"
   }
 }

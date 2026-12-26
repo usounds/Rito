@@ -19,13 +19,13 @@ vi.mock('@/logic/HandleJWT', () => ({
 vi.mock('@/logic/HandlePrismaClient', () => ({
     prisma: {
         postToBookmark: {
-            findUnique: vi.fn().mockResolvedValue({
+            get: vi.fn().mockResolvedValue({
                 sub: 'did:plc:testuser',
                 lang: 'ja',
             }),
         },
         userDidHandle: {
-            findUnique: vi.fn().mockResolvedValue({
+            preferences: vi.fn().mockResolvedValue({
                 did: 'did:plc:testuser',
                 unblur_moderation_categories: [],
             }),

@@ -1,5 +1,6 @@
+import { or } from '@prisma/orm-postgres/orm-client';
 // frontend/app/[locale]/bookmark/details/page.tsx
-import { prisma } from '@/logic/HandlePrismaClient';
+import { prisma, models, escapeLike } from '@/logic/HandlePrismaClient';
 import { Bookmark } from '@/type/ApiTypes';
 import { normalizeBookmarks } from '@/logic/HandleBookmark';
 import { Container, Stack, Text, Spoiler, Flex, Title, Tabs, TabsList, TabsPanel, TabsTab, Timeline, TimelineItem, Group } from "@mantine/core";
@@ -51,20 +52,7 @@ async function getBookmarkDisplayData(uri: string, locale: string): Promise<Disp
     const [uri1, uri2] = withTrailingSlashVariants(normalizedUri);
     const baseUri = normalizedUri.endsWith('/') ? normalizedUri.slice(0, -1) : normalizedUri;
 
-    const bookmarksRawUnfiltered = await prisma.bookmark.findMany({
-        where: {
-            OR: [
-                { subject: uri1 },
-                { subject: uri2 },
-                { subject: { startsWith: baseUri } },
-            ],
-        },
-        orderBy: { indexed_at: "desc" },
-        include: {
-            comments: true,
-            tags: { include: { tag: true } },
-        },
-    });
+    const bookmarksRawUnfiltered = await models.Bookmark.where(b => or(b.subject.in([uri1, uri2]), b.subject.like(escapeLike(baseUri) + '%'))).orderBy(b => b.indexed_at.desc()).include('comments').include('tags', t => t.include('tag')).all();
 
     // startsWith の誤マッチを除外
     const bookmarksRaw = bookmarksRawUnfiltered.filter(b => {
@@ -90,10 +78,7 @@ async function getBookmarkDisplayData(uri: string, locale: string): Promise<Disp
     const uniqueTargets = Array.from(new Set(allTargets));
 
     // 3. 一括で Like レコードを取得
-    const likes: { subject: string; aturi: string }[] = await prisma.like.findMany({
-        where: { subject: { in: uniqueTargets } },
-        select: { subject: true, aturi: true },
-    });
+    const likes: { subject: string; aturi: string }[] = await prisma.like.subjects(uniqueTargets);
 
     // 4. subject に対する Like のみを抽出 (URLに対するいいね)
     const subjectLikes: string[] = [...new Set(

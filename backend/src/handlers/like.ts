@@ -11,8 +11,7 @@ export async function upsertLike(event: CommitPutEvent<BlueRitoFeedLike.Main>): 
     : (record.subject as { uri: string }).uri;
 
   try {
-    await prisma.like.upsert({
-      where: { aturi },
+    await prisma.Like.upsert({
       update: { subject, did: event.did, created_at: new Date(record.createdAt) },
       create: { aturi, subject, did: event.did, created_at: new Date(record.createdAt) },
     });
@@ -25,7 +24,7 @@ export async function upsertLike(event: CommitPutEvent<BlueRitoFeedLike.Main>): 
 export async function deleteLike(event: CommitDeleteEvent): Promise<void> {
   const aturi = `at://${event.did}/${event.commit.collection}/${event.commit.rkey}`;
   try {
-    await prisma.like.deleteMany({ where: { aturi } });
+    await prisma.Like.where({ aturi }).deleteAndCount();
     logger.info(`Deleted like: ${aturi}`);
   } catch (error) {
     logger.error(`Error in deleteLike: ${error}`);

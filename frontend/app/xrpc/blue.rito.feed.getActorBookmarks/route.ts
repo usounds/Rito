@@ -16,24 +16,10 @@ export async function GET(req: Request) {
     let bookmarks = [];
     if (isDid(actor)) {
       // DID で直接検索
-      bookmarks = await prisma.bookmark.findMany({
-        where: { did: actor },
-        orderBy: { indexed_at: 'desc' },
-        include: {
-          comments: true,
-          tags: { include: { tag: true } },
-        },
-      });
+      bookmarks = await prisma.bookmark.list({ did: actor });
     } else {
       // handle で検索
-      bookmarks = await prisma.bookmark.findMany({
-        where: { handle: actor },
-        orderBy: { indexed_at: 'desc' },
-        include: {
-          comments: true,
-          tags: { include: { tag: true } },
-        },
-      });
+      bookmarks = await prisma.bookmark.list({ handle: actor });
     }
 
     const normalized: Bookmark[] = normalizeBookmarks(bookmarks);
@@ -50,10 +36,7 @@ export async function GET(req: Request) {
     });
     const uniqueTargets = Array.from(new Set(allTargets));
 
-    const likes: { subject: string; aturi: string }[] = await prisma.like.findMany({
-      where: { subject: { in: uniqueTargets } },
-      select: { subject: true, aturi: true },
-    });
+    const likes: { subject: string; aturi: string }[] = await prisma.like.subjects(uniqueTargets);
 
     // 3. bookmark.uri → aturi 配列のマップを作成（AT URI + HTTP URL の Like を統合）
     const bookmarksWithLikes = normalized.map(bookmark => {

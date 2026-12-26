@@ -4,8 +4,10 @@
  */
 
 import 'dotenv/config';
-import { PrismaClient } from "@prisma/client";
-import { PrismaPg } from "@prisma/adapter-pg";
+import postgres from '@prisma/orm-postgres/runtime';
+import { contractFromJson } from '@prisma/orm-postgres/static';
+import type { Contract } from './generated/contract.d.js';
+import json from './generated/contract.json' with { type: 'json' };
 import * as pg from "pg";
 import pLimit from "p-limit";
 import logger from './logger.js';
@@ -18,25 +20,42 @@ const pool = new pg.Pool({
     connectionString: process.env.DATABASE_URL,
     ssl: shouldUseDatabaseSsl(process.env.DATABASE_URL) ? { rejectUnauthorized: false } : false
 });
-const adapter = new PrismaPg(pool);
+pool.on('error', error => logger.error(error.message));
+const db = postgres({ contract: contractFromJson<Contract>(json), pg: pool });
+export const prisma = db.orm.public;
 
-// Create a singleton Prisma client
-export const prisma = new PrismaClient({ adapter });
+export async function closeDatabase() {
+    await db.close();
+    await pool.end();
+}
 
-// Set up error handler
-(prisma as any).$on('error', (e: any) => {
-    logger.error(`Prisma error event: ${e?.message || e}`);
-    process.exit(1);
-});
+// Tag.name と Comment の複合キーは主キーではないため、競合対象を明示する。
+export async function saveTag(name: string) {
+    const result = await pool.query<{ id: number; name: string }>(
+        'INSERT INTO "Tag" (name) VALUES ($1) ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name RETURNING id, name',
+        [name],
+    );
+    return result.rows[0];
+}
+
+export async function saveComment(data: CommentUpsertData) {
+    await pool.query(
+        `INSERT INTO "Comment" (bookmark_uri, lang, title, comment, moderation_result)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (bookmark_uri, lang) DO UPDATE SET
+           title = COALESCE(EXCLUDED.title, "Comment".title),
+           comment = COALESCE(EXCLUDED.comment, "Comment".comment),
+           moderation_result = EXCLUDED.moderation_result`,
+        [data.bookmarkUri, data.lang, data.title, data.comment, data.moderationResult],
+    );
+}
 
 /**
  * Load cursor from JetstreamIndex
  */
 export async function loadCursor(epochUsToDateTime: (cursor: string | number) => string): Promise<string> {
     try {
-        const indexRecord = await prisma.jetstreamIndex.findUnique({
-            where: { service: 'rito' }
-        });
+        const indexRecord = await prisma.JetstreamIndex.where({ service: 'rito' }).first();
         if (indexRecord && indexRecord.index) {
             const rawIndex = indexRecord.index;
             const cursorVal = rawIndex.includes(':') ? rawIndex.split(':')[0] : rawIndex;
@@ -57,8 +76,7 @@ export async function loadCursor(epochUsToDateTime: (cursor: string | number) =>
  * Upsert cursor to JetstreamIndex
  */
 export async function upsertCursor(currentCursor: string): Promise<void> {
-    await prisma.jetstreamIndex.upsert({
-        where: { service: 'rito' },
+    await prisma.JetstreamIndex.upsert({
         update: { index: currentCursor },
         create: { service: 'rito', index: currentCursor },
     });
@@ -69,8 +87,7 @@ export async function upsertCursor(currentCursor: string): Promise<void> {
  */
 export async function upsertUserDidHandle(did: string, handle: string): Promise<void> {
     await dbLimit(() =>
-        prisma.userDidHandle.upsert({
-            where: { did },
+        prisma.UserDidHandle.upsert({
             update: { handle },
             create: { did, handle },
         })
@@ -95,8 +112,7 @@ export interface BookmarkUpsertData {
 
 export async function upsertBookmarkRecord(data: BookmarkUpsertData): Promise<void> {
     await dbLimit(() =>
-        prisma.bookmark.upsert({
-            where: { uri: data.uri },
+        prisma.Bookmark.upsert({
             update: {
                 subject: data.subject,
                 ogp_title: data.ogpTitle,
@@ -137,26 +153,7 @@ export interface CommentUpsertData {
 
 export async function upsertComment(data: CommentUpsertData): Promise<void> {
     await dbLimit(() =>
-        prisma.comment.upsert({
-            where: {
-                bookmark_uri_lang: {
-                    bookmark_uri: data.bookmarkUri,
-                    lang: data.lang,
-                },
-            },
-            update: {
-                title: data.title,
-                comment: data.comment,
-                moderation_result: data.moderationResult,
-            },
-            create: {
-                bookmark_uri: data.bookmarkUri,
-                lang: data.lang,
-                title: data.title,
-                comment: data.comment,
-                moderation_result: data.moderationResult,
-            },
-        })
+        saveComment(data)
     );
 }
 
@@ -164,14 +161,8 @@ export async function upsertComment(data: CommentUpsertData): Promise<void> {
  * Delete comments not in the given language list
  */
 export async function deleteCommentsNotInLangs(bookmarkUri: string, langs: string[]): Promise<void> {
-    await prisma.comment.deleteMany({
-        where: {
-            bookmark_uri: bookmarkUri,
-            NOT: {
-                lang: { in: langs },
-            },
-        },
-    });
+    await prisma.Comment.where({ bookmark_uri: bookmarkUri })
+        .with(q => langs.length > 0 && q.where(c => c.lang.notIn(langs))).deleteAll();
 }
 
 /**
@@ -180,11 +171,7 @@ export async function deleteCommentsNotInLangs(bookmarkUri: string, langs: strin
 export async function safeUpsertTag(name: string): Promise<{ id: number; name: string } | null> {
     try {
         return await dbLimit(() =>
-            prisma.tag.upsert({
-                where: { name },
-                update: {},
-                create: { name },
-            })
+            saveTag(name)
         );
     } catch (err) {
         console.error(`Tag upsert failed for "${name}":`, err);
@@ -196,10 +183,7 @@ export async function safeUpsertTag(name: string): Promise<{ id: number; name: s
  * Get existing tag IDs for a bookmark
  */
 export async function getBookmarkTagIds(bookmarkUri: string): Promise<number[]> {
-    const tags = await prisma.bookmarkTag.findMany({
-        where: { bookmark_uri: bookmarkUri },
-        select: { tag_id: true },
-    });
+    const tags = await prisma.BookmarkTag.where({ bookmark_uri: bookmarkUri }).select('tag_id').all();
     return tags.map((r: { tag_id: number }) => r.tag_id);
 }
 
@@ -208,9 +192,7 @@ export async function getBookmarkTagIds(bookmarkUri: string): Promise<number[]> 
  */
 export async function deleteBookmarkTags(bookmarkUri: string, tagIds: number[]): Promise<void> {
     await dbLimit(() =>
-        prisma.bookmarkTag.deleteMany({
-            where: { bookmark_uri: bookmarkUri, tag_id: { in: tagIds } },
-        })
+        prisma.BookmarkTag.where({ bookmark_uri: bookmarkUri }).where(t => t.tag_id.in(tagIds)).deleteAll()
     );
 }
 
@@ -219,7 +201,7 @@ export async function deleteBookmarkTags(bookmarkUri: string, tagIds: number[]):
  */
 export async function createBookmarkTag(bookmarkUri: string, tagId: number): Promise<void> {
     await dbLimit(() =>
-        prisma.bookmarkTag.create({ data: { bookmark_uri: bookmarkUri, tag_id: tagId } })
+        prisma.BookmarkTag.create({ bookmark_uri: bookmarkUri, tag_id: tagId })
     );
 }
 
@@ -227,20 +209,14 @@ export async function createBookmarkTag(bookmarkUri: string, tagId: number): Pro
  * Find postToBookmark record
  */
 export async function findPostToBookmark(sub: string): Promise<{ sub: string; lang?: string } | null> {
-    return await prisma.postToBookmark.findUnique({
-        where: { sub },
-        select: { sub: true, lang: true },
-    });
+    return await prisma.PostToBookmark.where({ sub }).first();
 }
 
 /**
  * Find existing bookmark by did and subject
  */
 export async function findExistingBookmark(did: string, subject: string): Promise<{ uri: string } | null> {
-    return await prisma.bookmark.findFirst({
-        where: { did, subject },
-        select: { uri: true },
-    });
+    return await prisma.Bookmark.where({ did, subject }).first();
 }
 
 /**
@@ -248,8 +224,7 @@ export async function findExistingBookmark(did: string, subject: string): Promis
  */
 export async function upsertResolverRecord(nsid: string, did: string, schema: string, verified: boolean): Promise<void> {
     await dbLimit(() =>
-        prisma.resolver.upsert({
-            where: { nsid_did: { nsid, did } },
+        prisma.Resolver.upsert({
             update: { schema, verified, indexed_at: new Date() },
             create: { nsid, did, schema, verified, indexed_at: new Date() },
         })
@@ -261,8 +236,7 @@ export async function upsertResolverRecord(nsid: string, did: string, schema: st
  */
 export async function upsertLikeRecord(aturi: string, subject: string, did: string, createdAt: Date): Promise<void> {
     await dbLimit(() =>
-        prisma.like.upsert({
-            where: { aturi },
+        prisma.Like.upsert({
             update: { created_at: createdAt },
             create: { aturi, subject, did, created_at: createdAt },
         })
@@ -273,36 +247,27 @@ export async function upsertLikeRecord(aturi: string, subject: string, did: stri
  * Delete bookmark
  */
 export async function deleteBookmark(uri: string): Promise<{ count: number }> {
-    return await dbLimit(() =>
-        prisma.bookmark.deleteMany({ where: { uri } })
-    );
+    return { count: await dbLimit(() => prisma.Bookmark.where({ uri }).deleteAndCount()) };
 }
 
 /**
  * Delete like
  */
 export async function deleteLike(aturi: string): Promise<{ count: number }> {
-    return await dbLimit(() =>
-        prisma.like.deleteMany({ where: { aturi } })
-    );
+    return { count: await dbLimit(() => prisma.Like.where({ aturi }).deleteAndCount()) };
 }
 
 /**
  * Delete resolver
  */
 export async function deleteResolver(nsid: string, did: string): Promise<{ count: number }> {
-    return await dbLimit(() =>
-        prisma.resolver.deleteMany({ where: { nsid, did } })
-    );
+    return { count: await dbLimit(() => prisma.Resolver.where({ nsid, did }).deleteAndCount()) };
 }
 /**
  * Get user preferences
  */
 export async function getUserPreferences(did: string) {
-    const record = await prisma.userDidHandle.findUnique({
-        where: { did },
-        select: { unblur_moderation_categories: true }
-    });
+    const record = await prisma.UserDidHandle.where({ did }).first();
     return record;
 }
 
@@ -311,9 +276,6 @@ export async function getUserPreferences(did: string) {
  */
 export async function updateUserPreferences(did: string, unblurModerationCategories: string[]) {
     await dbLimit(() =>
-        prisma.userDidHandle.update({
-            where: { did },
-            data: { unblur_moderation_categories: unblurModerationCategories }
-        })
+        prisma.UserDidHandle.where({ did }).updateFirst({ unblur_moderation_categories: unblurModerationCategories })
     );
 }

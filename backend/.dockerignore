@@ -23,3 +23,6 @@ test-results
 **/*.test.ts
 src/scripts
 vitest.config.ts
+
+src/generated/contract.json
+src/generated/contract.d.ts

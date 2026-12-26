@@ -1,0 +1,1556 @@
+[
+  {
+    "id": "schema.public",
+    "label": "Create schema \"public\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Create schema \"public\"",
+        "sql": "CREATE SCHEMA IF NOT EXISTS \"public\"",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "table.Bookmark",
+    "label": "Create table \"Bookmark\"",
+    "summary": "Creates table \"Bookmark\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Bookmark"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Bookmark\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Bookmark\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Bookmark\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Bookmark\"",
+        "sql": "CREATE TABLE \"public\".\"Bookmark\" (\n  \"category\" text,\n  \"created_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"did\" text NOT NULL,\n  \"handle\" text,\n  \"indexed_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"moderation_result\" text,\n  \"ogp_description\" text,\n  \"ogp_image\" text,\n  \"ogp_title\" text,\n  \"subject\" text NOT NULL,\n  \"uri\" text NOT NULL,\n  CONSTRAINT \"Bookmark_pkey\" PRIMARY KEY (\"uri\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Bookmark\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Bookmark\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Bookmark\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.BookmarkTag",
+    "label": "Create table \"BookmarkTag\"",
+    "summary": "Creates table \"BookmarkTag\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "BookmarkTag"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"BookmarkTag\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"BookmarkTag\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"BookmarkTag\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"BookmarkTag\"",
+        "sql": "CREATE TABLE \"public\".\"BookmarkTag\" (\n  \"bookmark_uri\" text NOT NULL,\n  \"tag_id\" int4 NOT NULL,\n  CONSTRAINT \"BookmarkTag_pkey\" PRIMARY KEY (\"bookmark_uri\", \"tag_id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"BookmarkTag\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"BookmarkTag\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"BookmarkTag\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Comment",
+    "label": "Create table \"Comment\"",
+    "summary": "Creates table \"Comment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Comment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Comment\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Comment\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Comment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Comment\"",
+        "sql": "CREATE TABLE \"public\".\"Comment\" (\n  \"bookmark_uri\" text NOT NULL,\n  \"comment\" text,\n  \"id\" SERIAL NOT NULL,\n  \"lang\" text NOT NULL,\n  \"moderation_result\" text,\n  \"title\" text,\n  CONSTRAINT \"Comment_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Comment\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Comment\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Comment\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Like",
+    "label": "Create table \"Like\"",
+    "summary": "Creates table \"Like\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Like"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Like\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Like\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Like\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Like\"",
+        "sql": "CREATE TABLE \"public\".\"Like\" (\n  \"aturi\" text NOT NULL,\n  \"created_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"did\" text NOT NULL,\n  \"subject\" text NOT NULL,\n  CONSTRAINT \"Like_pkey\" PRIMARY KEY (\"aturi\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Like\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Like\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Like\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.NodeOAuthSession",
+    "label": "Create table \"NodeOAuthSession\"",
+    "summary": "Creates table \"NodeOAuthSession\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "NodeOAuthSession"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"NodeOAuthSession\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"NodeOAuthSession\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"NodeOAuthSession\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"NodeOAuthSession\"",
+        "sql": "CREATE TABLE \"public\".\"NodeOAuthSession\" (\n  \"key\" text NOT NULL,\n  \"session\" text NOT NULL,\n  \"updatedAt\" timestamp(3) DEFAULT (now()) NOT NULL,\n  CONSTRAINT \"NodeOAuthSession_pkey\" PRIMARY KEY (\"key\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"NodeOAuthSession\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"NodeOAuthSession\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"NodeOAuthSession\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.NodeOAuthState",
+    "label": "Create table \"NodeOAuthState\"",
+    "summary": "Creates table \"NodeOAuthState\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "NodeOAuthState"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"NodeOAuthState\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"NodeOAuthState\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"NodeOAuthState\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"NodeOAuthState\"",
+        "sql": "CREATE TABLE \"public\".\"NodeOAuthState\" (\n  \"key\" text NOT NULL,\n  \"state\" text NOT NULL,\n  CONSTRAINT \"NodeOAuthState_pkey\" PRIMARY KEY (\"key\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"NodeOAuthState\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"NodeOAuthState\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"NodeOAuthState\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.OAuthState",
+    "label": "Create table \"OAuthState\"",
+    "summary": "Creates table \"OAuthState\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "OAuthState"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"OAuthState\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"OAuthState\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"OAuthState\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"OAuthState\"",
+        "sql": "CREATE TABLE \"public\".\"OAuthState\" (\n  \"code_verifier\" text NOT NULL,\n  \"created_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"redirect_uri\" text NOT NULL,\n  \"return_to\" text,\n  \"state\" text NOT NULL,\n  CONSTRAINT \"OAuthState_pkey\" PRIMARY KEY (\"state\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"OAuthState\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"OAuthState\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"OAuthState\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Post",
+    "label": "Create table \"Post\"",
+    "summary": "Creates table \"Post\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Post"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Post\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Post\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Post\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Post\"",
+        "sql": "CREATE TABLE \"public\".\"Post\" (\n  \"did\" text NOT NULL,\n  \"handle\" text,\n  \"indexed_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"lang\" text[],\n  \"moderation_result\" text,\n  \"text\" text NOT NULL,\n  \"uri\" text NOT NULL,\n  CONSTRAINT \"Post_pkey\" PRIMARY KEY (\"uri\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Post\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Post\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Post\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.PostToBookmark",
+    "label": "Create table \"PostToBookmark\"",
+    "summary": "Creates table \"PostToBookmark\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "PostToBookmark"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"PostToBookmark\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"PostToBookmark\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"PostToBookmark\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"PostToBookmark\"",
+        "sql": "CREATE TABLE \"public\".\"PostToBookmark\" (\n  \"lang\" text DEFAULT 'ja' NOT NULL,\n  \"sub\" text NOT NULL,\n  CONSTRAINT \"PostToBookmark_pkey\" PRIMARY KEY (\"sub\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"PostToBookmark\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"PostToBookmark\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"PostToBookmark\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.PostUri",
+    "label": "Create table \"PostUri\"",
+    "summary": "Creates table \"PostUri\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "PostUri"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"PostUri\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"PostUri\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"PostUri\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"PostUri\"",
+        "sql": "CREATE TABLE \"public\".\"PostUri\" (\n  \"id\" SERIAL NOT NULL,\n  \"postUri\" text NOT NULL,\n  \"uri\" text NOT NULL,\n  CONSTRAINT \"PostUri_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"PostUri\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"PostUri\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"PostUri\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.SocialGraph",
+    "label": "Create table \"SocialGraph\"",
+    "summary": "Creates table \"SocialGraph\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "SocialGraph"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"SocialGraph\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"SocialGraph\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"SocialGraph\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"SocialGraph\"",
+        "sql": "CREATE TABLE \"public\".\"SocialGraph\" (\n  \"indexedAt\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"observerDid\" text NOT NULL,\n  \"targetDid\" text NOT NULL,\n  \"type\" text NOT NULL,\n  CONSTRAINT \"SocialGraph_pkey\" PRIMARY KEY (\"observerDid\", \"targetDid\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"SocialGraph\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"SocialGraph\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"SocialGraph\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Tag",
+    "label": "Create table \"Tag\"",
+    "summary": "Creates table \"Tag\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Tag"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Tag\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Tag\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Tag\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Tag\"",
+        "sql": "CREATE TABLE \"public\".\"Tag\" (\n  \"id\" SERIAL NOT NULL,\n  \"name\" text NOT NULL,\n  CONSTRAINT \"Tag_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Tag\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Tag\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Tag\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.UserDidHandle",
+    "label": "Create table \"UserDidHandle\"",
+    "summary": "Creates table \"UserDidHandle\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "UserDidHandle"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"UserDidHandle\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"UserDidHandle\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"UserDidHandle\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"UserDidHandle\"",
+        "sql": "CREATE TABLE \"public\".\"UserDidHandle\" (\n  \"did\" text NOT NULL,\n  \"handle\" text DEFAULT 'unknown' NOT NULL,\n  \"unblur_moderation_categories\" text[] DEFAULT '{}',\n  CONSTRAINT \"UserDidHandle_pkey\" PRIMARY KEY (\"did\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"UserDidHandle\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"UserDidHandle\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"UserDidHandle\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.jetstreamindex",
+    "label": "Create table \"jetstreamindex\"",
+    "summary": "Creates table \"jetstreamindex\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "jetstreamindex"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"jetstreamindex\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"jetstreamindex\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"jetstreamindex\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"jetstreamindex\"",
+        "sql": "CREATE TABLE \"public\".\"jetstreamindex\" (\n  \"index\" text NOT NULL,\n  \"service\" text NOT NULL,\n  CONSTRAINT \"jetstreamindex_pkey\" PRIMARY KEY (\"service\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"jetstreamindex\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"jetstreamindex\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"jetstreamindex\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.resolver",
+    "label": "Create table \"resolver\"",
+    "summary": "Creates table \"resolver\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "resolver"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"resolver\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"resolver\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"resolver\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"resolver\"",
+        "sql": "CREATE TABLE \"public\".\"resolver\" (\n  \"did\" text NOT NULL,\n  \"indexed_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"nsid\" text NOT NULL,\n  \"schema\" text NOT NULL,\n  \"verified\" bool NOT NULL,\n  CONSTRAINT \"resolver_pkey\" PRIMARY KEY (\"nsid\", \"did\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"resolver\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"resolver\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"resolver\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.Bookmark.Bookmark_did_created_at_idx",
+    "label": "Create index \"Bookmark_did_created_at_idx\" on \"Bookmark\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Bookmark_did_created_at_idx",
+        "table": "Bookmark"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Bookmark_did_created_at_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Bookmark_did_created_at_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Bookmark_did_created_at_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Bookmark_did_created_at_idx\"",
+        "sql": "CREATE INDEX \"Bookmark_did_created_at_idx\" ON \"public\".\"Bookmark\" (\"did\", \"created_at\" DESC)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Bookmark_did_created_at_idx\" exists on \"Bookmark\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Bookmark_did_created_at_idx\"",
+          "i",
+          "I",
+          "\"public\".\"Bookmark\"",
+          "btree",
+          "[\"did\",\"created_at\"]",
+          "[0,3]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.BookmarkTag.BookmarkTag_bookmark_uri_idx",
+    "label": "Create index \"BookmarkTag_bookmark_uri_idx\" on \"BookmarkTag\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "BookmarkTag_bookmark_uri_idx",
+        "table": "BookmarkTag"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"BookmarkTag_bookmark_uri_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"BookmarkTag_bookmark_uri_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"BookmarkTag_bookmark_uri_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"BookmarkTag_bookmark_uri_idx\"",
+        "sql": "CREATE INDEX \"BookmarkTag_bookmark_uri_idx\" ON \"public\".\"BookmarkTag\" (\"bookmark_uri\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"BookmarkTag_bookmark_uri_idx\" exists on \"BookmarkTag\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"BookmarkTag_bookmark_uri_idx\"",
+          "i",
+          "I",
+          "\"public\".\"BookmarkTag\"",
+          "btree",
+          "[\"bookmark_uri\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Comment.Comment_bookmark_uri_idx",
+    "label": "Create index \"Comment_bookmark_uri_idx\" on \"Comment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Comment_bookmark_uri_idx",
+        "table": "Comment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Comment_bookmark_uri_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Comment_bookmark_uri_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Comment_bookmark_uri_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Comment_bookmark_uri_idx\"",
+        "sql": "CREATE INDEX \"Comment_bookmark_uri_idx\" ON \"public\".\"Comment\" (\"bookmark_uri\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Comment_bookmark_uri_idx\" exists on \"Comment\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Comment_bookmark_uri_idx\"",
+          "i",
+          "I",
+          "\"public\".\"Comment\"",
+          "btree",
+          "[\"bookmark_uri\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Comment.Comment_bookmark_uri_lang_key",
+    "label": "Create index \"Comment_bookmark_uri_lang_key\" on \"Comment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Comment_bookmark_uri_lang_key",
+        "table": "Comment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Comment_bookmark_uri_lang_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Comment_bookmark_uri_lang_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Comment_bookmark_uri_lang_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Comment_bookmark_uri_lang_key\"",
+        "sql": "CREATE UNIQUE INDEX \"Comment_bookmark_uri_lang_key\" ON \"public\".\"Comment\" (\"bookmark_uri\", \"lang\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Comment_bookmark_uri_lang_key\" exists on \"Comment\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Comment_bookmark_uri_lang_key\"",
+          "i",
+          "I",
+          "\"public\".\"Comment\"",
+          "btree",
+          "[\"bookmark_uri\",\"lang\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Like.Like_subject_idx",
+    "label": "Create index \"Like_subject_idx\" on \"Like\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Like_subject_idx",
+        "table": "Like"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Like_subject_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Like_subject_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Like_subject_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Like_subject_idx\"",
+        "sql": "CREATE INDEX \"Like_subject_idx\" ON \"public\".\"Like\" (\"subject\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Like_subject_idx\" exists on \"Like\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Like_subject_idx\"",
+          "i",
+          "I",
+          "\"public\".\"Like\"",
+          "btree",
+          "[\"subject\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.PostToBookmark.PostToBookmark_sub_idx",
+    "label": "Create index \"PostToBookmark_sub_idx\" on \"PostToBookmark\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "PostToBookmark_sub_idx",
+        "table": "PostToBookmark"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"PostToBookmark_sub_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"PostToBookmark_sub_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"PostToBookmark_sub_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"PostToBookmark_sub_idx\"",
+        "sql": "CREATE INDEX \"PostToBookmark_sub_idx\" ON \"public\".\"PostToBookmark\" (\"sub\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"PostToBookmark_sub_idx\" exists on \"PostToBookmark\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"PostToBookmark_sub_idx\"",
+          "i",
+          "I",
+          "\"public\".\"PostToBookmark\"",
+          "btree",
+          "[\"sub\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.PostUri.PostUri_postUri_idx",
+    "label": "Create index \"PostUri_postUri_idx\" on \"PostUri\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "PostUri_postUri_idx",
+        "table": "PostUri"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"PostUri_postUri_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"PostUri_postUri_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"PostUri_postUri_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"PostUri_postUri_idx\"",
+        "sql": "CREATE INDEX \"PostUri_postUri_idx\" ON \"public\".\"PostUri\" (\"postUri\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"PostUri_postUri_idx\" exists on \"PostUri\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"PostUri_postUri_idx\"",
+          "i",
+          "I",
+          "\"public\".\"PostUri\"",
+          "btree",
+          "[\"postUri\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.SocialGraph.SocialGraph_observerDid_idx",
+    "label": "Create index \"SocialGraph_observerDid_idx\" on \"SocialGraph\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "SocialGraph_observerDid_idx",
+        "table": "SocialGraph"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"SocialGraph_observerDid_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"SocialGraph_observerDid_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"SocialGraph_observerDid_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"SocialGraph_observerDid_idx\"",
+        "sql": "CREATE INDEX \"SocialGraph_observerDid_idx\" ON \"public\".\"SocialGraph\" (\"observerDid\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"SocialGraph_observerDid_idx\" exists on \"SocialGraph\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"SocialGraph_observerDid_idx\"",
+          "i",
+          "I",
+          "\"public\".\"SocialGraph\"",
+          "btree",
+          "[\"observerDid\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.SocialGraph.SocialGraph_targetDid_idx",
+    "label": "Create index \"SocialGraph_targetDid_idx\" on \"SocialGraph\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "SocialGraph_targetDid_idx",
+        "table": "SocialGraph"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"SocialGraph_targetDid_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"SocialGraph_targetDid_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"SocialGraph_targetDid_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"SocialGraph_targetDid_idx\"",
+        "sql": "CREATE INDEX \"SocialGraph_targetDid_idx\" ON \"public\".\"SocialGraph\" (\"targetDid\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"SocialGraph_targetDid_idx\" exists on \"SocialGraph\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"SocialGraph_targetDid_idx\"",
+          "i",
+          "I",
+          "\"public\".\"SocialGraph\"",
+          "btree",
+          "[\"targetDid\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Tag.Tag_name_key",
+    "label": "Create index \"Tag_name_key\" on \"Tag\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Tag_name_key",
+        "table": "Tag"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Tag_name_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Tag_name_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Tag_name_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Tag_name_key\"",
+        "sql": "CREATE UNIQUE INDEX \"Tag_name_key\" ON \"public\".\"Tag\" (\"name\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Tag_name_key\" exists on \"Tag\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Tag_name_key\"",
+          "i",
+          "I",
+          "\"public\".\"Tag\"",
+          "btree",
+          "[\"name\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Bookmark.Bookmark_did_fkey",
+    "label": "Add foreign key \"Bookmark_did_fkey\" on \"Bookmark\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Bookmark_did_fkey",
+        "table": "Bookmark"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Bookmark_did_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Bookmark_did_fkey",
+          "public",
+          "\"public\".\"Bookmark\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Bookmark_did_fkey\" on \"Bookmark\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Bookmark_did_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Bookmark\"\nADD CONSTRAINT \"Bookmark_did_fkey\"\nFOREIGN KEY (\"did\")\nREFERENCES \"public\".\"UserDidHandle\" (\"did\")\nON DELETE RESTRICT\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Bookmark_did_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Bookmark_did_fkey",
+          "public",
+          "\"public\".\"Bookmark\"",
+          "f",
+          "[\"did\"]",
+          "\"public\".\"UserDidHandle\"",
+          "[\"did\"]",
+          "r",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.BookmarkTag.BookmarkTag_bookmark_uri_fkey",
+    "label": "Add foreign key \"BookmarkTag_bookmark_uri_fkey\" on \"BookmarkTag\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "BookmarkTag_bookmark_uri_fkey",
+        "table": "BookmarkTag"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"BookmarkTag_bookmark_uri_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "BookmarkTag_bookmark_uri_fkey",
+          "public",
+          "\"public\".\"BookmarkTag\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"BookmarkTag_bookmark_uri_fkey\" on \"BookmarkTag\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"BookmarkTag_bookmark_uri_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"BookmarkTag\"\nADD CONSTRAINT \"BookmarkTag_bookmark_uri_fkey\"\nFOREIGN KEY (\"bookmark_uri\")\nREFERENCES \"public\".\"Bookmark\" (\"uri\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"BookmarkTag_bookmark_uri_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "BookmarkTag_bookmark_uri_fkey",
+          "public",
+          "\"public\".\"BookmarkTag\"",
+          "f",
+          "[\"bookmark_uri\"]",
+          "\"public\".\"Bookmark\"",
+          "[\"uri\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.BookmarkTag.BookmarkTag_tag_id_fkey",
+    "label": "Add foreign key \"BookmarkTag_tag_id_fkey\" on \"BookmarkTag\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "BookmarkTag_tag_id_fkey",
+        "table": "BookmarkTag"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"BookmarkTag_tag_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "BookmarkTag_tag_id_fkey",
+          "public",
+          "\"public\".\"BookmarkTag\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"BookmarkTag_tag_id_fkey\" on \"BookmarkTag\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"BookmarkTag_tag_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"BookmarkTag\"\nADD CONSTRAINT \"BookmarkTag_tag_id_fkey\"\nFOREIGN KEY (\"tag_id\")\nREFERENCES \"public\".\"Tag\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"BookmarkTag_tag_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "BookmarkTag_tag_id_fkey",
+          "public",
+          "\"public\".\"BookmarkTag\"",
+          "f",
+          "[\"tag_id\"]",
+          "\"public\".\"Tag\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Comment.Comment_bookmark_uri_fkey",
+    "label": "Add foreign key \"Comment_bookmark_uri_fkey\" on \"Comment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Comment_bookmark_uri_fkey",
+        "table": "Comment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Comment_bookmark_uri_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Comment_bookmark_uri_fkey",
+          "public",
+          "\"public\".\"Comment\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Comment_bookmark_uri_fkey\" on \"Comment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Comment_bookmark_uri_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Comment\"\nADD CONSTRAINT \"Comment_bookmark_uri_fkey\"\nFOREIGN KEY (\"bookmark_uri\")\nREFERENCES \"public\".\"Bookmark\" (\"uri\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Comment_bookmark_uri_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Comment_bookmark_uri_fkey",
+          "public",
+          "\"public\".\"Comment\"",
+          "f",
+          "[\"bookmark_uri\"]",
+          "\"public\".\"Bookmark\"",
+          "[\"uri\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Post.Post_did_fkey",
+    "label": "Add foreign key \"Post_did_fkey\" on \"Post\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Post_did_fkey",
+        "table": "Post"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Post_did_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Post_did_fkey",
+          "public",
+          "\"public\".\"Post\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Post_did_fkey\" on \"Post\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Post_did_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Post\"\nADD CONSTRAINT \"Post_did_fkey\"\nFOREIGN KEY (\"did\")\nREFERENCES \"public\".\"UserDidHandle\" (\"did\")\nON DELETE RESTRICT\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Post_did_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Post_did_fkey",
+          "public",
+          "\"public\".\"Post\"",
+          "f",
+          "[\"did\"]",
+          "\"public\".\"UserDidHandle\"",
+          "[\"did\"]",
+          "r",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.PostUri.PostUri_postUri_fkey",
+    "label": "Add foreign key \"PostUri_postUri_fkey\" on \"PostUri\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "PostUri_postUri_fkey",
+        "table": "PostUri"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"PostUri_postUri_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "PostUri_postUri_fkey",
+          "public",
+          "\"public\".\"PostUri\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"PostUri_postUri_fkey\" on \"PostUri\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"PostUri_postUri_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"PostUri\"\nADD CONSTRAINT \"PostUri_postUri_fkey\"\nFOREIGN KEY (\"postUri\")\nREFERENCES \"public\".\"Post\" (\"uri\")\nON DELETE RESTRICT\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"PostUri_postUri_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "PostUri_postUri_fkey",
+          "public",
+          "\"public\".\"PostUri\"",
+          "f",
+          "[\"postUri\"]",
+          "\"public\".\"Post\"",
+          "[\"uri\"]",
+          "r",
+          "c"
+        ]
+      }
+    ]
+  }
+]

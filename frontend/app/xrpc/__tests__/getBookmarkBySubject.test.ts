@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 vi.mock('@/logic/HandlePrismaClient', () => ({
     prisma: {
         bookmark: {
-            findMany: vi.fn().mockResolvedValue([]),
+            list: vi.fn().mockResolvedValue([]),
         },
     },
 }));
@@ -52,7 +52,7 @@ describe('xRPC: /xrpc/blue.rito.feed.getBookmarkBySubject', () => {
 
     it('内部エラーが発生した場合は500エラー', async () => {
         const { prisma } = await import('@/logic/HandlePrismaClient');
-        vi.mocked(prisma.bookmark.findMany).mockRejectedValueOnce(new Error('DB Error'));
+        vi.mocked(prisma.bookmark.list).mockRejectedValueOnce(new Error('DB Error'));
 
         const req = new Request('http://localhost/xrpc/blue.rito.feed.getBookmarkBySubject?subject=https://example.com');
         const response = await GET(req);

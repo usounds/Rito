@@ -207,7 +207,8 @@ try {
     return result.status === 0;
   }, 'PostgreSQL readiness');
 
-  runCommand('pnpm', ['exec', 'prisma', 'db', 'push'], {
+  runCommand('pnpm', ['run', 'prisma:generate']);
+  runCommand('pnpm', ['run', 'prisma:migrate'], {
     env: { ...process.env, DATABASE_URL: hostDatabaseUrl },
   });
 

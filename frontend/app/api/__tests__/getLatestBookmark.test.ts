@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 vi.mock('@/logic/HandlePrismaClient', () => ({
     prisma: {
         bookmark: {
-            findMany: vi.fn().mockResolvedValue([
+            latest: vi.fn().mockResolvedValue([
                 {
                     uri: 'at://did:plc:xxx/blue.rito.feed.bookmark/1',
                     handle: 'user.bsky.social',

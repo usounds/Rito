@@ -12,3 +12,6 @@ missing_items/
 .cache/
 coverage/
 dist/
+
+src/generated/contract.json
+src/generated/contract.d.ts

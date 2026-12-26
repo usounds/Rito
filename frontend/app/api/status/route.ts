@@ -4,9 +4,7 @@ import { NextResponse } from 'next/server';
 
 export async function GET() {
   try {
-    const record = await prisma.jetstreamIndex.findUnique({
-      where: { service: 'rito' },
-    });
+    const record = await prisma.jetstreamIndex.current();
 
     let comment: string;
     let diffMinutes = 0;

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifySignedDid, getOAuthClient } from "@/logic/HandleOauthClientNode";
-import { prisma } from "@/logic/HandlePrismaClient";
+import { models } from "@/logic/HandlePrismaClient";
 import { PRIVATE_BOOKMARK_SCOPE } from "@/type/OauthConstants";
 
 export async function GET(req: NextRequest) {
@@ -15,10 +15,7 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const sessionRecord = await prisma.nodeOAuthSession.findUnique({
-      where: { key: did },
-      select: { updatedAt: true },
-    });
+    const sessionRecord = await models.NodeOAuthSession.where({ key: did }).first();
 
     if (!sessionRecord) {
       return new NextResponse("Session not found", { status: 404 });

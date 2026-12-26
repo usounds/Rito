@@ -1,6 +1,6 @@
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { SearchForm } from "./SearchForm";
-import { prisma } from '@/logic/HandlePrismaClient';
+import { models } from '@/logic/HandlePrismaClient';
 import { Container, Text } from '@mantine/core';
 import { InfiniteBookmarkList } from '@/components/InfiniteBookmarkList';
 import { fetchBookmarks } from '../../bookmark/search/latestbookmark/data';
@@ -51,12 +51,7 @@ const ProfileBookmarks = async ({ params, searchParams }: ProfileBookmarkProps) 
     ? { did: decodedDid }
     : { handle: decodedDid };
 
-  const allBookmarks = (await prisma.bookmark.findMany({
-    where: whereBase,
-    include: {
-      tags: { include: { tag: true } },
-    },
-  })) as Array<{
+  const allBookmarks = (await models.Bookmark.where(whereBase).include('tags', t => t.include('tag')).all()) as Array<{
     tags: { tag: { name: string } }[];
   }>;
 

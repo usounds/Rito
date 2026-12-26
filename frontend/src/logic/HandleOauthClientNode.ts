@@ -1,7 +1,7 @@
 // HandleOauthClientNode.ts
 import { NodeOAuthClient, NodeSavedState, NodeSavedSession } from '@atproto/oauth-client-node'
 import { JoseKey } from '@atproto/jwk-jose'
-import { prisma } from '@/logic/HandlePrismaClient'
+import { models } from '@/logic/HandlePrismaClient'
 import { SCOPE, ALL_SCOPES } from "@/type/OauthConstants"
 export { verifySignedDid } from './signedDid'
 
@@ -10,14 +10,10 @@ export async function getOAuthClient() {
 
   const stateStore = {
     async set(key: string, internalState: NodeSavedState) {
-      await prisma.nodeOAuthState.upsert({
-        where: { key },
-        update: { state: JSON.stringify(internalState) },
-        create: { key, state: JSON.stringify(internalState) },
-      })
+      await models.NodeOAuthState.upsert({ create: { key, state: JSON.stringify(internalState) }, update: { state: JSON.stringify(internalState) } })
     },
     async get(key: string) {
-      const record = await prisma.nodeOAuthState.findUnique({ where: { key } })
+      const record = await models.NodeOAuthState.where({ key }).first()
       if (!record) return undefined
       try {
         return JSON.parse(record.state) as NodeSavedState
@@ -26,20 +22,16 @@ export async function getOAuthClient() {
       }
     },
     async del(key: string) {
-      await prisma.nodeOAuthState.delete({ where: { key } }).catch(() => { })
+      await models.NodeOAuthState.where({ key }).deleteFirst().catch(() => { })
     },
   }
 
   const sessionStore = {
     async set(sub: string, session: NodeSavedSession) {
-      await prisma.nodeOAuthSession.upsert({
-        where: { key: sub },
-        update: { session: JSON.stringify(session) },
-        create: { key: sub, session: JSON.stringify(session), updatedAt: new Date() },
-      })
+      await models.NodeOAuthSession.upsert({ create: { key: sub, session: JSON.stringify(session), updatedAt: new Date() }, update: { updatedAt: new Date(), session: JSON.stringify(session) } })
     },
     async get(sub: string) {
-      const record = await prisma.nodeOAuthSession.findUnique({ where: { key: sub } })
+      const record = await models.NodeOAuthSession.where({ key: sub }).first()
       if (!record) return undefined
       try {
         return JSON.parse(record.session) as NodeSavedSession
@@ -48,7 +40,7 @@ export async function getOAuthClient() {
       }
     },
     async del(sub: string) {
-      await prisma.nodeOAuthSession.delete({ where: { key: sub } }).catch(() => { })
+      await models.NodeOAuthSession.where({ key: sub }).deleteFirst().catch(() => { })
     },
   }
 

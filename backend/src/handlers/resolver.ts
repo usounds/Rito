@@ -77,8 +77,7 @@ export async function upsertResolver(event: CommitPutEvent<BlueRitoServiceSchema
 
   if (!verified) return;
   try {
-    await prisma.resolver.upsert({
-      where: { nsid_did: { nsid, did } },
+    await prisma.Resolver.upsert({
       update: { schema: record.schema || '', verified, indexed_at: new Date() },
       create: { nsid, did, schema: record.schema || '', verified, indexed_at: new Date() },
     });
@@ -91,7 +90,7 @@ export async function upsertResolver(event: CommitPutEvent<BlueRitoServiceSchema
 export async function deleteResolver(event: CommitDeleteEvent): Promise<void> {
   const nsid = event.commit.rkey;
   try {
-    await prisma.resolver.deleteMany({ where: { nsid, did: event.did } });
+    await prisma.Resolver.where({ nsid, did: event.did }).deleteAndCount();
     logger.info(`Deleted resolver: ${nsid} -> ${event.did}`);
   } catch (error) {
     logger.error(`Error in deleteResolver: ${error}`);

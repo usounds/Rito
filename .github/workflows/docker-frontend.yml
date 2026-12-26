@@ -28,6 +28,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
+      - name: Check Prisma schema parity
+        run: cmp backend/prisma/schema.prisma frontend/prisma/schema.prisma
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
@@ -62,4 +65,3 @@ jobs:
           cache-to: type=gha,mode=max,scope=frontend
           build-args: |
             NEXT_PUBLIC_URL=https://rito.blue
-            DATABASE_URL=postgresql://localhost:5432/dummy

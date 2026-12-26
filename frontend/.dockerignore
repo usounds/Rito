@@ -41,3 +41,6 @@ playwright-report
 test-results
 playwright.config.ts
 vitest.config.ts
+
+src/generated/contract.json
+src/generated/contract.d.ts

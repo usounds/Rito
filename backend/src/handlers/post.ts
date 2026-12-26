@@ -63,10 +63,7 @@ export async function upsertPost(event: CommitPutEvent<unknown>): Promise<void> 
       }
     }
 
-    const preference = await prisma.postToBookmark.findUnique({
-      where: { sub: event.did },
-      select: { sub: true, lang: true },
-    });
+    const preference = await prisma.PostToBookmark.where({ sub: event.did }).first();
     if (!preference) return;
 
     logger.info(`Detect #rito.blue post: ${aturi}, link: ${uniqueLinks[0]}`);
@@ -97,9 +94,7 @@ export async function upsertPost(event: CommitPutEvent<unknown>): Promise<void> 
       // Fall back to the embed metadata below.
     }
 
-    const existingBookmark = await prisma.bookmark.findFirst({
-      where: { did: event.did, subject: urlString },
-    });
+    const existingBookmark = await prisma.Bookmark.where({ did: event.did, subject: urlString }).first();
     if (existingBookmark) {
       logger.info(`Bookmark already exists for ${urlString} by ${event.did}, skipping...`);
       return;

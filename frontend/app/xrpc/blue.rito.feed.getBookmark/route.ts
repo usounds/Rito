@@ -12,18 +12,7 @@ export async function GET(req: Request) {
     }
 
     // DID で Bookmark を検索
-    const bookmarks = await prisma.bookmark.findMany({
-      where: { uri: uri },
-      orderBy: { indexed_at: 'desc' },
-      include: {
-        comments: true,
-        tags: {
-          include: {
-            tag: true, // BookmarkTag → Tag をネストして取得
-          },
-        },
-      },
-    });
+    const bookmarks = await prisma.bookmark.list({ uri: uri });
 
     const normalized = normalizeBookmarks(bookmarks)
     return NextResponse.json(normalized, {

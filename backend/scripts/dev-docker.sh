@@ -7,14 +7,8 @@ export DATABASE_URL
 
 sh "$SCRIPT_DIR/dev-db.sh" start
 
-echo "Generating Prisma Client"
-pnpm exec prisma generate
-
-echo "Applying database migrations"
-pnpm exec prisma migrate deploy
-
-echo "Synchronizing the local database with the current Prisma schema"
-pnpm exec prisma db push
+pnpm run prisma:generate
+pnpm run prisma:apply
 
 echo "Starting backend with local Docker PostgreSQL"
-exec pnpm dev
+exec pnpm exec tsx --watch src/index.ts

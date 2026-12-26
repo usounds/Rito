@@ -44,10 +44,6 @@ const FALLBACK_HOSTS: string[] = Array.from(
 
 const STALL_TIMEOUT_MS = Math.max(CURSOR_UPDATE_INTERVAL * 1.5, 90000);
 
-(prisma as any).$on('error', (error: any) => {
-  logger.error(`Prisma error event: ${error?.message || error}`);
-  process.exit(1);
-});
 
 function formatCursor(value: string | number): string {
   const number = Number(value);
@@ -62,7 +58,7 @@ interface CursorInfo {
 
 async function loadCursor(): Promise<CursorInfo> {
   try {
-    const record = await prisma.jetstreamIndex.findUnique({ where: { service: 'rito' } });
+    const record = await prisma.JetstreamIndex.where({ service: 'rito' }).first();
     if (record?.index) {
       const rawIndex = record.index;
       let cursorVal: string;
@@ -129,8 +125,7 @@ function startCursorPersistence(): void {
 
       void mainQueue.add(async () => {
         try {
-          await prisma.jetstreamIndex.upsert({
-            where: { service: 'rito' },
+          await prisma.JetstreamIndex.upsert({
             update: { index: indexToSave },
             create: { service: 'rito', index: indexToSave },
           });

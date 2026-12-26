@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 vi.mock('@/logic/HandlePrismaClient', () => ({
     prisma: {
         like: {
-            findMany: vi.fn().mockResolvedValue([
+            byActor: vi.fn().mockResolvedValue([
                 {
                     aturi: 'at://did:plc:testuser/blue.rito.feed.like/1',
                     subject: 'https://example.com',
@@ -14,7 +14,7 @@ vi.mock('@/logic/HandlePrismaClient', () => ({
             ]),
         },
         userDidHandle: {
-            findFirst: vi.fn().mockResolvedValue({
+            byHandle: vi.fn().mockResolvedValue({
                 did: 'did:plc:testuser',
                 handle: 'user.bsky.social',
             }),
@@ -56,7 +56,7 @@ describe('xRPC: /xrpc/blue.rito.feed.getActorLikes', () => {
 
     it('存在しないhandleの場合は404エラー', async () => {
         const { prisma } = await import('@/logic/HandlePrismaClient');
-        vi.mocked(prisma.userDidHandle.findFirst).mockResolvedValueOnce(null);
+        vi.mocked(prisma.userDidHandle.byHandle).mockResolvedValueOnce(null);
 
         const req = new Request('http://localhost/xrpc/blue.rito.feed.getActorLikes?actor=unknown.handle');
         const response = await GET(req);
@@ -66,7 +66,7 @@ describe('xRPC: /xrpc/blue.rito.feed.getActorLikes', () => {
 
     it('内部エラーが発生した場合は500エラー', async () => {
         const { prisma } = await import('@/logic/HandlePrismaClient');
-        vi.mocked(prisma.like.findMany).mockRejectedValueOnce(new Error('DB Error'));
+        vi.mocked(prisma.like.byActor).mockRejectedValueOnce(new Error('DB Error'));
 
         const req = new Request('http://localhost/xrpc/blue.rito.feed.getActorLikes?actor=did:plc:testuser');
         const response = await GET(req);

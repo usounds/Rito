@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 vi.mock('@/logic/HandlePrismaClient', () => ({
     prisma: {
         bookmark: {
-            findMany: vi.fn().mockResolvedValue([]),
+            search: vi.fn().mockResolvedValue([]),
             count: vi.fn().mockResolvedValue(0),
         },
     },
@@ -31,13 +31,13 @@ vi.mock('@/logic/HandleBookmark', () => ({
 import { fetchBookmarks } from '../data';
 import { prisma } from '@/logic/HandlePrismaClient';
 
-const mockFindMany = vi.mocked(prisma.bookmark.findMany);
+const mockSearch = vi.mocked(prisma.bookmark.search);
 const mockCount = vi.mocked(prisma.bookmark.count);
 
 describe('latestbookmark/data.ts - fetchBookmarks', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        mockFindMany.mockResolvedValue([]);
+        mockSearch.mockResolvedValue([]);
         mockCount.mockResolvedValue(0);
     });
 
@@ -52,7 +52,7 @@ describe('latestbookmark/data.ts - fetchBookmarks', () => {
 
     it('ページネーションが正しく動作', async () => {
         mockCount.mockResolvedValue(24);
-        mockFindMany.mockResolvedValue([{
+        mockSearch.mockResolvedValue([{
             uri: 'test',
             subject: 'https://example.com',
             did: 'did:plc:test',
@@ -76,98 +76,48 @@ describe('latestbookmark/data.ts - fetchBookmarks', () => {
     it('タグフィルタが正しく適用される', async () => {
         await fetchBookmarks({ tag: ['test'] });
 
-        expect(mockFindMany).toHaveBeenCalledWith(
-            expect.objectContaining({
-                where: expect.objectContaining({
-                    AND: expect.arrayContaining([
-                        expect.objectContaining({ tags: expect.anything() }),
-                    ]),
-                }),
-            })
-        );
+        expect(mockSearch.mock.calls[0][0]).toMatchObject({ tags: ['test'] });
     });
 
     it('除外タグ（-prefix）が正しく処理される', async () => {
         await fetchBookmarks({ tag: ['-excluded'] });
 
-        expect(mockFindMany).toHaveBeenCalledWith(
-            expect.objectContaining({
-                where: expect.objectContaining({
-                    NOT: expect.arrayContaining([
-                        expect.objectContaining({ tags: expect.anything() }),
-                    ]),
-                }),
-            })
-        );
+        expect(mockSearch.mock.calls[0][0]).toMatchObject({ excludeTags: ['excluded'] });
     });
 
     it('ハンドルフィルタが正しく適用される', async () => {
         await fetchBookmarks({ handle: ['user.bsky.social'] });
 
-        expect(mockFindMany).toHaveBeenCalledWith(
-            expect.objectContaining({
-                where: expect.objectContaining({
-                    handle: { in: ['user.bsky.social'] },
-                }),
-            })
-        );
+        expect(mockSearch.mock.calls[0][0]).toMatchObject({ handles: ['user.bsky.social'] });
     });
 
     it('除外ハンドル（-prefix）が正しく処理される', async () => {
         await fetchBookmarks({ handle: ['-excluded.user'] });
 
-        expect(mockFindMany).toHaveBeenCalledWith(
-            expect.objectContaining({
-                where: expect.objectContaining({
-                    NOT: expect.arrayContaining([
-                        expect.objectContaining({ handle: expect.anything() }),
-                    ]),
-                }),
-            })
-        );
+        expect(mockSearch.mock.calls[0][0]).toMatchObject({ excludeHandles: ['excluded.user'] });
     });
 
     it('DIDフィルタが正しく適用される（did:で始まる場合）', async () => {
         await fetchBookmarks({ did: 'did:plc:testuser' });
 
-        expect(mockFindMany).toHaveBeenCalledWith(
-            expect.objectContaining({
-                where: expect.objectContaining({
-                    did: 'did:plc:testuser',
-                }),
-            })
-        );
+        expect(mockSearch.mock.calls[0][0]).toMatchObject({ did: 'did:plc:testuser' });
     });
 
     it('DID以外の場合はhandle検索に変換', async () => {
         await fetchBookmarks({ did: 'user.bsky.social' });
 
-        expect(mockFindMany).toHaveBeenCalledWith(
-            expect.objectContaining({
-                where: expect.objectContaining({
-                    handle: 'user.bsky.social',
-                }),
-            })
-        );
+        expect(mockSearch.mock.calls[0][0]).toMatchObject({ handles: ['user.bsky.social'] });
     });
 
     it('ソート順がupdatedの場合indexed_atでソート', async () => {
         await fetchBookmarks({ sort: 'updated' });
 
-        expect(mockFindMany).toHaveBeenCalledWith(
-            expect.objectContaining({
-                orderBy: { indexed_at: 'desc' },
-            })
-        );
+        expect(mockSearch.mock.calls[0][1]).toBe('indexed_at');
     });
 
     it('デフォルトソートはcreated_at', async () => {
         await fetchBookmarks({});
 
-        expect(mockFindMany).toHaveBeenCalledWith(
-            expect.objectContaining({
-                orderBy: { created_at: 'desc' },
-            })
-        );
+        expect(mockSearch.mock.calls[0][1]).toBe('created_at');
     });
 });

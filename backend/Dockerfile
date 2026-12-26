@@ -15,13 +15,10 @@ RUN npm install --global "$(node --print 'require("./package.json").packageManag
 RUN --mount=type=cache,id=rito-backend-pnpm,target=/pnpm/store,sharing=locked \
     pnpm install --frozen-lockfile --store-dir=/pnpm/store
 
-# スキーマ変更時だけ Prisma Client を再生成する
+# スキーマ変更時だけ Prisma 契約を再生成する
 COPY prisma/schema.prisma ./prisma/schema.prisma
 COPY prisma.config.ts ./
 
-# Prisma Client生成に必要な接続先をbuildへ渡す
-ARG DATABASE_URL
-ENV DATABASE_URL=$DATABASE_URL
 RUN pnpm run prisma:generate
 
 # ソース変更では依存インストールと Prisma 生成を再利用する

@@ -12,15 +12,14 @@ export const SCOPE = [
 
 const stateStore = {
   async set(key: string, internalState: NodeSavedState): Promise<void> {
-    await prisma.nodeOAuthState.upsert({
-      where: { key },
+    await prisma.NodeOAuthState.upsert({
       update: { state: JSON.stringify(internalState) },
       create: { key, state: JSON.stringify(internalState) },
     })
   },
 
   async get(key: string): Promise<NodeSavedState | undefined> {
-    const record = await prisma.nodeOAuthState.findUnique({ where: { key } })
+    const record = await prisma.NodeOAuthState.where({ key }).first()
     if (!record) return undefined
 
     try {
@@ -32,21 +31,20 @@ const stateStore = {
   },
 
   async del(key: string): Promise<void> {
-    await prisma.nodeOAuthState.delete({ where: { key } }).catch(() => { })
+    await prisma.NodeOAuthState.where({ key }).deleteFirst().catch(() => { })
   },
 }
 
 const sessionStore = {
   async set(sub: string, session: NodeSavedSession): Promise<void> {
-    await prisma.nodeOAuthSession.upsert({
-      where: { key: sub },
-      update: { session: JSON.stringify(session) },
+    await prisma.NodeOAuthSession.upsert({
+      update: { updatedAt: new Date(), session: JSON.stringify(session) },
       create: { key: sub, session: JSON.stringify(session) },
     })
   },
 
   async get(sub: string): Promise<NodeSavedSession | undefined> {
-    const record = await prisma.nodeOAuthSession.findUnique({ where: { key: sub } })
+    const record = await prisma.NodeOAuthSession.where({ key: sub }).first()
     if (!record) return undefined
 
     try {
@@ -58,7 +56,7 @@ const sessionStore = {
   },
 
   async del(sub: string): Promise<void> {
-    await prisma.nodeOAuthSession.delete({ where: { key: sub } }).catch(() => { })
+    await prisma.NodeOAuthSession.where({ key: sub }).deleteFirst().catch(() => { })
   },
 }
 

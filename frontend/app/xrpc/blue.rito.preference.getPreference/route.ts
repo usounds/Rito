@@ -34,13 +34,8 @@ export async function GET(req: Request) {
     }
 
   const [record, userHandle] = await Promise.all([
-    prisma.postToBookmark.findUnique({
-      where: { sub: did },
-    }),
-    prisma.userDidHandle.findUnique({
-      where: { did },
-      select: { unblur_moderation_categories: true }
-    })
+    prisma.postToBookmark.get(did),
+    prisma.userDidHandle.preferences(did)
   ])
 
   // 存在すれば enableAutoGenerateBookmark: true、なければ false

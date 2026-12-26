@@ -20,11 +20,11 @@ vi.mock('@/logic/HandleJWT', () => ({
 vi.mock('@/logic/HandlePrismaClient', () => ({
     prisma: {
         postToBookmark: {
-            upsert: vi.fn().mockResolvedValue({ sub: 'did:plc:testuser' }),
-            deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
+            save: vi.fn().mockResolvedValue({ sub: 'did:plc:testuser' }),
+            remove: vi.fn().mockResolvedValue({ count: 1 }),
         },
         userDidHandle: {
-            upsert: vi.fn().mockResolvedValue({
+            save: vi.fn().mockResolvedValue({
                 did: 'did:plc:testuser',
                 unblur_moderation_categories: [],
             }),

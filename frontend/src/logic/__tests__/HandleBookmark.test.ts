@@ -3,10 +3,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 // Mock prisma
 const mockPrisma = {
     bookmark: {
-        findMany: vi.fn().mockResolvedValue([]),
+        subjects: vi.fn().mockResolvedValue([]),
     },
     like: {
-        findMany: vi.fn().mockResolvedValue([]),
+        subjects: vi.fn().mockResolvedValue([]),
     },
 };
 
@@ -139,10 +139,10 @@ describe('HandleBookmark', () => {
         ];
 
         it('ブックマークを正規化してlikesとcommentCountを追加', async () => {
-            mockPrisma.bookmark.findMany.mockResolvedValue([
+            mockPrisma.bookmark.subjects.mockResolvedValue([
                 { uri: 'at://did:plc:xxx/blue.rito.feed.bookmark/1', subject: 'https://example.com/article' },
             ]);
-            mockPrisma.like.findMany.mockResolvedValue([
+            mockPrisma.like.subjects.mockResolvedValue([
                 { subject: 'https://example.com/article', aturi: 'at://did:plc:yyy/blue.rito.feed.like/1' },
             ]);
 
@@ -154,8 +154,8 @@ describe('HandleBookmark', () => {
         });
 
         it('DBに一致するブックマークがない場合も正常に動作', async () => {
-            mockPrisma.bookmark.findMany.mockResolvedValue([]);
-            mockPrisma.like.findMany.mockResolvedValue([]);
+            mockPrisma.bookmark.subjects.mockResolvedValue([]);
+            mockPrisma.like.subjects.mockResolvedValue([]);
 
             const result = await enrichBookmarks(mockBookmarks as never, mockPrisma as never);
 
@@ -165,10 +165,10 @@ describe('HandleBookmark', () => {
         });
 
         it('AT-URI形式のlikeを正しく処理', async () => {
-            mockPrisma.bookmark.findMany.mockResolvedValue([
+            mockPrisma.bookmark.subjects.mockResolvedValue([
                 { uri: 'at://did:plc:xxx/blue.rito.feed.bookmark/1', subject: 'https://example.com/article' },
             ]);
-            mockPrisma.like.findMany.mockResolvedValue([
+            mockPrisma.like.subjects.mockResolvedValue([
                 { subject: 'at://did:plc:xxx/blue.rito.feed.bookmark/1', aturi: 'at://did:plc:yyy/blue.rito.feed.like/2' },
             ]);
 
@@ -178,10 +178,10 @@ describe('HandleBookmark', () => {
         });
 
         it('末尾スラッシュの有無に関わらずlikeをマッチング', async () => {
-            mockPrisma.bookmark.findMany.mockResolvedValue([
+            mockPrisma.bookmark.subjects.mockResolvedValue([
                 { uri: 'at://did:plc:xxx/blue.rito.feed.bookmark/1', subject: 'https://example.com/article/' },
             ]);
-            mockPrisma.like.findMany.mockResolvedValue([
+            mockPrisma.like.subjects.mockResolvedValue([
                 { subject: 'https://example.com/article', aturi: 'at://did:plc:yyy/blue.rito.feed.like/3' },
             ]);
 
@@ -191,10 +191,10 @@ describe('HandleBookmark', () => {
         });
 
         it('同じsubjectに複数のlikeがある場合も正しく処理', async () => {
-            mockPrisma.bookmark.findMany.mockResolvedValue([
+            mockPrisma.bookmark.subjects.mockResolvedValue([
                 { uri: 'at://did:plc:xxx/blue.rito.feed.bookmark/1', subject: 'https://example.com/article' },
             ]);
-            mockPrisma.like.findMany.mockResolvedValue([
+            mockPrisma.like.subjects.mockResolvedValue([
                 { subject: 'https://example.com/article', aturi: 'at://did:plc:a/blue.rito.feed.like/1' },
                 { subject: 'https://example.com/article', aturi: 'at://did:plc:b/blue.rito.feed.like/2' },
             ]);
@@ -218,11 +218,11 @@ describe('HandleBookmark', () => {
                     tags: [],
                 },
             ];
-            mockPrisma.bookmark.findMany.mockResolvedValue([
+            mockPrisma.bookmark.subjects.mockResolvedValue([
                 { uri: 'at://did:plc:xxx/blue.rito.feed.bookmark/1', subject: 'https://example.com/article' },
                 { uri: 'at://did:plc:xxx/blue.rito.feed.bookmark/2', subject: 'https://other.com' },
             ]);
-            mockPrisma.like.findMany.mockResolvedValue([
+            mockPrisma.like.subjects.mockResolvedValue([
                 { subject: 'https://example.com/article', aturi: 'at://did:plc:a/blue.rito.feed.like/1' },
             ]);
 
@@ -259,10 +259,10 @@ describe('HandleBookmark', () => {
         });
 
         it('AT-URI Likeがどのbookmarkにもマッチしない場合を処理', async () => {
-            mockPrisma.bookmark.findMany.mockResolvedValue([
+            mockPrisma.bookmark.subjects.mockResolvedValue([
                 { uri: 'at://did:plc:xxx/blue.rito.feed.bookmark/1', subject: 'https://example.com' },
             ]);
-            mockPrisma.like.findMany.mockResolvedValue([
+            mockPrisma.like.subjects.mockResolvedValue([
                 { subject: 'at://did:plc:other/blue.rito.feed.bookmark/999', aturi: 'at://like/1' },
             ]);
 

@@ -1,19 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from '@/logic/HandlePrismaClient';
+import { models, escapeLike } from '@/logic/HandlePrismaClient';
 
 export async function GET(req: NextRequest) {
   try {
     const url = new URL(req.url);
     const nsidQuery = url.searchParams.get("nsid") || "";
 
-    const resolvers = await prisma.resolver.findMany({
-      where: {
-        nsid: {
-          startsWith: nsidQuery,
-        },
-      },
-      orderBy: { verified: "desc" }, // verified が優先
-    });
+    const resolvers = await models.Resolver.where(r => r.nsid.like(escapeLike(nsidQuery) + '%')).all();
+    resolvers.sort((a, b) => Number(b.verified) - Number(a.verified));
 
     return NextResponse.json(resolvers);
   } catch (error) {

@@ -1,4 +1,4 @@
-import { prisma } from '@/logic/HandlePrismaClient';
+import { models } from '@/logic/HandlePrismaClient';
 import { NextRequest, NextResponse } from 'next/server';
 import { nsidToDomain } from '@/logic/HandleNsidAggregation';
 
@@ -31,19 +31,7 @@ export async function GET(req: NextRequest) {
         }
 
         // Bookmarkをユニークなsubjectで一括取得
-        const bookmarks = await prisma.bookmark.findMany({
-            where: {
-                subject: { in: allUrls }
-            },
-            include: {
-                tags: {
-                    include: {
-                        tag: true
-                    }
-                }
-            },
-            orderBy: { indexed_at: 'desc' }
-        });
+        const bookmarks = await models.Bookmark.where(b => b.subject.in(allUrls)).include('tags', t => t.include('tag')).orderBy(b => b.indexed_at.desc()).all();
 
         // NSIDごとに最適なブックマークを割り当て
         for (const nsid of nsids) {

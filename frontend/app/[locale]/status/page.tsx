@@ -1,7 +1,7 @@
 // frontend/app/[locale]/status/page.tsx
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { Stats } from '@/components/stats/Stats';
-import { prisma } from '@/logic/HandlePrismaClient';
+import { prisma, models } from '@/logic/HandlePrismaClient';
 import { Alert, Container } from '@mantine/core';
 import { Info } from 'lucide-react';
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -59,17 +59,12 @@ export default async function StatusPage({ params }: StatusProps) {
         "inLanguage": locale,
     };
 
-    const bookmarks = await prisma.bookmark.count({});
-    const tags = await prisma.tag.count({});
-    const uniqueDids = await prisma.bookmark.groupBy({
-        by: ['did'],
-        _count: true,
-    });
-    const like = await prisma.like.count({});
+    const { total: bookmarks } = await models.Bookmark.aggregate(a => ({ total: a.count() }));
+    const { total: tags } = await models.Tag.aggregate(a => ({ total: a.count() }));
+    const uniqueDids = await models.Bookmark.groupBy('did').aggregate(a => ({ total: a.count() }));
+    const { total: like } = await models.Like.aggregate(a => ({ total: a.count() }));
 
-    const record = await prisma.jetstreamIndex.findUnique({
-        where: { service: 'rito' },
-    });
+    const record = await prisma.jetstreamIndex.current();
 
     let comment: string;
     let diffMinutes: number = 0

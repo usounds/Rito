@@ -10,117 +10,22 @@ export async function GET(request: NextRequest) {
 
     const relationshipParam = searchParams.get('relationship'); // "following", "followers", "mutual"
 
-    // actor が指定されている場合のフィルタを作成
-    const getActorFilter = async () => {
-      let targetDids: string[] = [];
-
-      if (!actorParam) {
-        return {};
-      }
-
-      // relationship が指定されている場合は SocialGraph から対象ユーザーを取得
-      if (relationshipParam && relationshipParam !== 'all' && relationshipParam !== 'specified' && actorParam.startsWith('did:')) {
-        const observerDid = actorParam;
-
-        // ユーザーのソーシャルグラフから targetDid を取得
-        const socialConditions: Record<string, unknown> = { observerDid };
-        if (relationshipParam === 'following') {
-          socialConditions.type = 'follow';
-        } else if (relationshipParam === 'followers') {
-          socialConditions.type = 'follower';
-        }
-
-        if (relationshipParam === 'mutual') {
-          // 相互フォロー = (내가 팔로우) AND (나를 팔로우)
-          // 1. follow を取得 (私がフォローしている人: observer=Me, target=Him)
-          const following = await prisma.socialGraph.findMany({
-            where: { observerDid, type: 'follow' },
-            select: { targetDid: true }
-          });
-          const followingDids = following.map(r => r.targetDid);
-
-          // 2. follower を取得 (私をフォローしている人: target=Me, observer=Him)
-          const followers = await prisma.socialGraph.findMany({
-            where: { targetDid: observerDid, type: 'follow' },
-            select: { observerDid: true }
-          });
-          const followerDids = new Set(followers.map(r => r.observerDid));
-
-          // 3. 両方に含まれるものを抽出
-          targetDids = followingDids.filter(did => followerDids.has(did));
-
-          // 自分自身も含める
-          targetDids.push(observerDid);
-
-        } else if (relationshipParam === 'followers') {
-          // フォロワーを取得 (私をフォローしている人: target=Me, observer=Him)
-          const followers = await prisma.socialGraph.findMany({
-            where: { targetDid: observerDid, type: 'follow' },
-            select: { observerDid: true }
-          });
-          targetDids = followers.map(r => r.observerDid);
-          // 自分自身も含める
-          targetDids.push(observerDid);
-
-        } else {
-          // following (私がフォローしている人: observer=Me, target=Him)
-          const following = await prisma.socialGraph.findMany({
-            where: { observerDid, type: 'follow' },
-            select: { targetDid: true }
-          });
-          targetDids = following.map(r => r.targetDid);
-          // 自分自身も含める
-          targetDids.push(observerDid);
-        }
-
+    let actors = actorParam?.split(',').filter(a => a.trim()) ?? [];
+    if (actorParam?.startsWith('did:') && relationshipParam && !['all', 'specified'].includes(relationshipParam)) {
+      const following = relationshipParam === 'followers' ? [] :
+        (await prisma.socialGraph.following(actorParam)).map(row => row.targetDid);
+      if (relationshipParam === 'followers' || relationshipParam === 'mutual') {
+        const followers = (await prisma.socialGraph.followers(actorParam)).map(row => row.observerDid);
+        const ids = new Set(followers);
+        actors = relationshipParam === 'followers' ? followers : following.filter(id => ids.has(id));
       } else {
-        // 通常の actor 指定 (specified user)
-        const actors = actorParam.split(',').filter(a => a.trim());
-
-        // ハンドルが含まれている場合は DID に変換する必要があるが、
-        // 簡易的に handle カラムで検索するか、あるいは UserDidHandle テーブルを使う。
-        // ここでは handle カラムでの検索と uri (did) での検索を OR で行う。
-
-        // actors 配列の中に DID とハンドルが混在する可能性がある
-        return {
-          OR: actors.map(a => {
-            if (a.startsWith('did:')) {
-              return { did: a };
-            } else {
-              return { handle: a };
-            }
-          })
-        };
+        actors = following;
       }
+      actors.push(actorParam);
+    }
 
-      if (targetDids.length > 0) {
-        return { did: { in: targetDids } };
-      }
-
-      return {};
-    };
-
-    const actorFilter = await getActorFilter();
-
-    if (selectedTags.length > 0 || actorParam || (relationshipParam && relationshipParam !== 'all')) {
-      // 選択されたタグをすべて持つブックマークのURIを取得
-      const whereCondition: Record<string, unknown> = { ...actorFilter };
-
-      if (selectedTags.length > 0) {
-        whereCondition.AND = selectedTags.map(tagName => ({
-          tags: {
-            some: {
-              tag: { name: tagName }
-            }
-          }
-        }));
-      }
-
-      const bookmarksWithAllTags = await prisma.bookmark.findMany({
-        where: whereCondition,
-        select: { uri: true }
-      });
-
+    if (selectedTags.length || actorParam || (relationshipParam && relationshipParam !== 'all')) {
+      const bookmarksWithAllTags = await prisma.bookmark.matchingUris(actors, selectedTags);
       const bookmarkUris = bookmarksWithAllTags.map(b => b.uri);
 
       if (bookmarkUris.length === 0) {
@@ -128,25 +33,17 @@ export async function GET(request: NextRequest) {
       }
 
       // それらのブックマークに付いているタグを集計
-      const tagCounts = await prisma.bookmarkTag.groupBy({
-        by: ['tag_id'],
-        _count: { tag_id: true },
-        where: {
-          bookmark_uri: { in: bookmarkUris }
-        }
-      });
+      const tagCounts = await prisma.bookmarkTag.counts(bookmarkUris);
 
       // tag_id から名前を取得
       const tagIds = tagCounts.map(tc => tc.tag_id);
-      const tags = await prisma.tag.findMany({
-        where: { id: { in: tagIds } }
-      });
+      const tags = await prisma.tag.names(tagIds);
       const tagIdToName = new Map(tags.map(t => [t.id, t.name]));
 
       const tagsWithCount = tagCounts
         .map(tc => ({
           tag: tagIdToName.get(tc.tag_id) ?? '',
-          count: tc._count.tag_id,
+          count: tc.count,
         }))
         .filter(t => t.tag !== '' && !selectedTags.includes(t.tag))
         .sort((a, b) => b.count - a.count);
@@ -158,34 +55,7 @@ export async function GET(request: NextRequest) {
     }
 
     // 選択タグがない場合は従来の処理（直近80件から取得）
-    const recentBookmarks = await prisma.bookmark.findMany({
-      orderBy: { indexed_at: 'desc' },
-      take: 80,
-      include: {
-        tags: {
-          include: {
-            tag: true,
-          },
-        },
-      },
-    });
-
-    const tagNamesSet = new Set<string>();
-    for (const bookmark of recentBookmarks) {
-      for (const bt of bookmark.tags) {
-        tagNamesSet.add(bt.tag.name);
-      }
-    }
-    const tagNames = Array.from(tagNamesSet);
-
-    const tagCounts = await prisma.bookmarkTag.groupBy({
-      by: ['tag_id'],
-      _count: { tag_id: true },
-      where: {
-        tag: { name: { in: tagNames } },
-      },
-    });
-
+    const recentBookmarks = await prisma.bookmark.recentTags();
     const tagIdToName = new Map<number, string>();
     for (const bookmark of recentBookmarks) {
       for (const bt of bookmark.tags) {
@@ -193,10 +63,11 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    const tagCounts = await prisma.bookmarkTag.totals([...tagIdToName.keys()]);
     const tagsWithCount = tagCounts
       .map(tc => ({
         tag: tagIdToName.get(tc.tag_id) ?? '',
-        count: tc._count.tag_id,
+        count: tc.count,
       }))
       .filter(t => t.tag !== '')
       .sort((a, b) => b.count - a.count);

@@ -26,7 +26,7 @@ type PageProps = {
   params: Promise<{ locale: string; page?: string }>;
   searchParams: Promise<{
     page?: string;
-    sort?: 'created' | 'indexed';
+    sort?: 'created' | 'indexed' | 'updated';
     tag?: string[];
     handle?: string[];
     comment?: 'comment' | 'ogp';
@@ -65,7 +65,7 @@ export default async function BookmarksPage(props: PageProps) {
       .filter(Boolean)
     : undefined;
   // --- ソート ---
-  //const sort = searchParams.sort === 'created' ? 'created' : 'indexed';
+  const sort = searchParams.sort === 'indexed' || searchParams.sort === 'updated' ? 'updated' : 'created';
 
   // --- コメントフラグ ---
   const comment = searchParams.comment;
@@ -82,7 +82,7 @@ export default async function BookmarksPage(props: PageProps) {
   const query: Record<string, string | string[]> = { page: pageStr };
   if (tag) query.tag = tag;
   if (handle) query.handle = handle;
-  //if (sort) query.sort = sort;
+  query.sort = sort;
   if (comment) query.comment = comment;
   if (relationship) query.relationship = relationship;
   if (did) query.userDid = did;

@@ -14,25 +14,17 @@ export async function GET(req: Request) {
     let likes = [];
     if (isDid(actor)) {
       // DID で検索
-      likes = await prisma.like.findMany({
-        where: { did: actor },
-        orderBy: { created_at: 'desc' },
-      });
+      likes = await prisma.like.byActor(actor);
     } else {
       // handle で検索
       // まず DID を取得する
-      const user = await prisma.userDidHandle.findFirst({
-        where: { handle: actor },
-      });
+      const user = await prisma.userDidHandle.byHandle(actor);
 
       if (!user) {
         return NextResponse.json({ error: "Handle not found" }, { status: 404 });
       }
 
-      likes = await prisma.like.findMany({
-        where: { did: user.did },
-        orderBy: { created_at: 'desc' },
-      });
+      likes = await prisma.like.byActor(user.did);
     }
 
     return NextResponse.json(likes, {

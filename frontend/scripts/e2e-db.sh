@@ -2,7 +2,7 @@
 set -eu
 
 CONTAINER_NAME="${E2E_DB_CONTAINER_NAME:-rito-e2e-postgres}"
-IMAGE="${E2E_DB_IMAGE:-postgres:16-alpine}"
+IMAGE="${E2E_DB_IMAGE:-postgres:17-alpine}"
 HOST_PORT="${E2E_DB_PORT:-5433}"
 DB_NAME="${E2E_DB_NAME:-rito_test}"
 DB_USER="${E2E_DB_USER:-postgres}"

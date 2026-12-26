@@ -1,4 +1,4 @@
-import { prisma } from '@/logic/HandlePrismaClient';
+import { models, escapeLike } from '@/logic/HandlePrismaClient';
 import { NextResponse } from 'next/server';
 
 // /api/resolver?nsid=xxx
@@ -12,10 +12,7 @@ export async function GET(req: Request) {
         }
 
         // 1. Resolver を取得
-        const resolvers = await prisma.resolver.findMany({
-            where: { nsid },
-            orderBy: { indexed_at: 'desc' },
-        });
+        const resolvers = await models.Resolver.where({ nsid }).orderBy(r => r.indexed_at.desc()).all();
 
         if (resolvers.length === 0) {
             return NextResponse.json({ error: "No resolver found" }, { status: 404 });
@@ -59,22 +56,7 @@ export async function GET(req: Request) {
         }
 
         // 4. Bookmark を検索
-        const bookmarks = await prisma.bookmark.findMany({
-            where: {
-                subject: {
-                    startsWith: `https://${domain}/`,
-                },
-            },
-            orderBy: { indexed_at: 'desc' },
-            include: {
-                comments: true,
-                tags: {
-                    include: {
-                        tag: true,
-                    },
-                },
-            },
-        });
+        const bookmarks = await models.Bookmark.where(b => b.subject.like(escapeLike(`https://${domain}/`) + '%')).orderBy(b => b.indexed_at.desc()).include('comments').include('tags', t => t.include('tag')).all();
 
         if (bookmarks.length === 0) {
             return NextResponse.json({ error: "No bookmark found" }, { status: 404 });

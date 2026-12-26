@@ -6,49 +6,24 @@ const { mockFindManyBookmark, mockFindManyLike } = vi.hoisted(() => ({
     mockFindManyLike: vi.fn(),
 }));
 
-// pgモジュールをモックしてDB接続を回避
-vi.mock('pg', () => ({
-    default: {
-        Pool: vi.fn(() => ({
-            connect: vi.fn(),
-            query: vi.fn(),
-            end: vi.fn(),
-        })),
-    },
-}));
-
-// PrismaClientコンストラクタのモック
-const MockPrismaClient = vi.fn(() => ({
-    bookmark: { findMany: vi.fn() },
-    like: { findMany: vi.fn() },
-}));
-
-vi.mock('@prisma/client', () => ({
-    PrismaClient: MockPrismaClient,
-}));
-
-vi.mock('@prisma/adapter-pg', () => ({
-    PrismaPg: vi.fn(),
-}));
-
 // パス解決の漏れを防ぐため、相対パスとエイリアスの両方でモック
 vi.mock('@/logic/HandlePrismaClient', () => ({
     prisma: {
         bookmark: {
-            findMany: mockFindManyBookmark,
+            list: mockFindManyBookmark,
         },
         like: {
-            findMany: mockFindManyLike,
+            subjects: mockFindManyLike,
         },
     },
 }));
 vi.mock('../../../src/logic/HandlePrismaClient', () => ({
     prisma: {
         bookmark: {
-            findMany: mockFindManyBookmark,
+            list: mockFindManyBookmark,
         },
         like: {
-            findMany: mockFindManyLike,
+            subjects: mockFindManyLike,
         },
     },
 }));
@@ -100,7 +75,7 @@ describe('xRPC: /xrpc/blue.rito.feed.getActorBookmarks', () => {
         expect(response.status).toBe(200);
         expect(Array.isArray(data)).toBe(true);
         expect(mockFindManyBookmark).toHaveBeenCalledWith(expect.objectContaining({
-            where: { did: 'did:plc:testuser' }
+            did: 'did:plc:testuser'
         }));
     });
 
@@ -112,7 +87,7 @@ describe('xRPC: /xrpc/blue.rito.feed.getActorBookmarks', () => {
         expect(response.status).toBe(200);
         expect(Array.isArray(data)).toBe(true);
         expect(mockFindManyBookmark).toHaveBeenCalledWith(expect.objectContaining({
-            where: { handle: 'user.bsky.social' }
+            handle: 'user.bsky.social'
         }));
     });
 

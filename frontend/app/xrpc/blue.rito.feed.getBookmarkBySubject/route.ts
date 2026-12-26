@@ -12,22 +12,11 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: "subject and did parameter is required" }, { status: 400 });
     }
 
-    const where: Record<string, unknown>  = {};
+    const where: { did?: string; subject?: string }  = {};
     if (subject) where.subject = subject;
     if (did) where.did = did;
 
-    const bookmarks = await prisma.bookmark.findMany({
-      where,
-      orderBy: { indexed_at: 'desc' },
-      include: {
-        comments: true,
-        tags: {
-          include: {
-            tag: true,
-          },
-        },
-      },
-    });
+    const bookmarks = await prisma.bookmark.list(where);
 
     const normalized = normalizeBookmarks(bookmarks);
     return NextResponse.json(normalized, {

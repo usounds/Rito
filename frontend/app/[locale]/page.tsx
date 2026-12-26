@@ -1,7 +1,7 @@
 import { Article } from '@/components/bookmarkcard/Article';
 import { enrichBookmarks, withTrailingSlashVariants } from '@/logic/HandleBookmark';
 import { stripTrackingParams } from '@/logic/stripTrackingParams';
-import { prisma } from '@/logic/HandlePrismaClient';
+import { prisma, models } from '@/logic/HandlePrismaClient';
 import { Alert, Container, SimpleGrid } from '@mantine/core';
 import { Heart, Clock, Info } from 'lucide-react';
 import { getTranslations } from "next-intl/server";
@@ -84,51 +84,15 @@ export default async function HomePage({ params, searchParams }: DiscoverProps) 
 
   if (currentCategory === 'discover') {
     // DIDごとの最新取得
-    const latestPerDid = await prisma.bookmark.groupBy({
-      by: ['did'],
-      _max: {
-        created_at: true,
-      },
-    });
 
-    const bookmarks = await prisma.bookmark.findMany({
-      where: {
-        OR: latestPerDid.map((r: { did: string; _max: { created_at: Date | null } }) => ({
-          did: r.did,
-          created_at: r._max.created_at as Date,
-        })),
-        // generalカテゴリーの場合は、categoryがnullのもの（未分類）も表示する
-        // ...(currentCategory === 'general' ? {
-        //   OR: [
-        //     { category: 'general' },
-        //     { category: null }
-        //   ]
-        // } : {})
-      },
-      orderBy: [
-        { created_at: 'desc' }, // 全体として最新順
-        { did: 'asc' },
-        { uri: 'desc' },        // 同時刻対策（決定的）
-      ],
-      take: 12,                // ← 最新12件
-      include: {
-        comments: true,
-        tags: { include: { tag: true } },
-      },
-    });
+
+    const bookmarks = await prisma.bookmark.discover();
 
     const bookmarksWithLikes = await enrichBookmarks(bookmarks, prisma);
 
     // いいね情報取得
     // 1. Like を新しい順で取得
-    const likes = await prisma.like.findMany({
-      orderBy: { created_at: 'desc' },
-      take: 100,
-      select: {
-        subject: true,
-        created_at: true,
-      },
-    });
+    const likes = await models.Like.orderBy(l => l.created_at.desc()).limit(100).select('subject','created_at').all();
 
     // 2. Like.subject から検索用 subject 一覧を作る
     const subjectVariants = new Set<string>();
@@ -147,18 +111,7 @@ export default async function HomePage({ params, searchParams }: DiscoverProps) 
     const subjects = Array.from(subjectVariants);
 
     // 3. Bookmark を取得（ここで必ずヒットする）
-    const likedBookmarks = await prisma.bookmark.findMany({
-      where: {
-        OR: [
-          { uri: { in: subjects } },     // AT-URI Like
-          { subject: { in: subjects } }, // URL Like
-        ],
-      },
-      include: {
-        comments: true,
-        tags: { include: { tag: true } },
-      },
-    });
+    const likedBookmarks = await prisma.bookmark.liked(subjects);
 
     // 4. subject(URL/URI) → Bookmark.uri の対応表
     const subjectToUri = new Map<string, string>();
@@ -248,22 +201,7 @@ export default async function HomePage({ params, searchParams }: DiscoverProps) 
     );
   } else {
     // Category filtered
-    const bookmarks = await prisma.bookmark.findMany({
-      where: {
-        OR: currentCategory === 'general' ? [
-          { category: 'general' },
-          { category: null }
-        ] : [
-          { category: currentCategory }
-        ]
-      },
-      orderBy: { created_at: 'desc' },
-      take: 50, // Match fetchCategoryBookmarks TAKE constant
-      include: {
-        comments: true,
-        tags: { include: { tag: true } },
-      },
-    });
+    const bookmarks = await prisma.bookmark.category(currentCategory, 50);
 
     // Enrich first to get commentCount (bookmark count)
     const enrichedBookmarks = await enrichBookmarks(bookmarks, prisma);

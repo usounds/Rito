@@ -20,8 +20,6 @@ FROM deps AS builder
 WORKDIR /app
 COPY prisma/schema.prisma ./prisma/schema.prisma
 COPY prisma.config.ts ./
-ARG DATABASE_URL
-ENV DATABASE_URL=$DATABASE_URL
 RUN pnpm run prisma:generate
 
 COPY . .

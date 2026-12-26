@@ -1,5 +1,6 @@
 import 'dotenv/config';
-import { prisma } from '../db.js';
+import { or } from '@prisma/orm-postgres/orm-client';
+import { prisma, closeDatabase } from '../db.js';
 import OpenAI from "openai";
 import pLimit from "p-limit";
 
@@ -63,18 +64,8 @@ async function main() {
 
     // humor, lifestyle, entertainment, technology のブックマークを再分類対象とする
     // あるいは category が null のものも対象とする
-    const bookmarks = await prisma.bookmark.findMany({
-        where: {
-            OR: [
-                { category: null },
-                { category: { in: ['lifestyle', 'entertainment', 'humor', 'technology'] } }
-            ]
-        },
-        include: {
-            comments: true,
-            tags: { include: { tag: true } },
-        },
-    });
+    const bookmarks = await prisma.Bookmark.where(b => or(b.category.isNull(), b.category.in(['lifestyle', 'entertainment', 'humor', 'technology'])))
+        .include('tags', t => t.include('tag')).include('comments').all();
 
     console.log(`Found ${bookmarks.length} bookmarks with null category.`);
 
@@ -92,10 +83,7 @@ async function main() {
         );
 
         if (category) {
-            await prisma.bookmark.update({
-                where: { uri: b.uri },
-                data: { category },
-            });
+            await prisma.Bookmark.where({ uri: b.uri }).updateFirst({ category });
             console.log(`  -> Classified as: ${category}`);
         } else {
             console.warn(`  -> Failed to classify.`);
@@ -111,5 +99,5 @@ main()
         process.exit(1);
     })
     .finally(async () => {
-        await prisma.$disconnect();
+        await closeDatabase();
     });

@@ -6,16 +6,16 @@ import { NextRequest } from 'next/server';
 // Mock prisma
 const prismaMock = vi.hoisted(() => ({
     bookmark: {
-        findMany: vi.fn(),
+        matchingUris: vi.fn(), recentTags: vi.fn(),
     },
     bookmarkTag: {
-        groupBy: vi.fn(),
+        counts: vi.fn(), totals: vi.fn(),
     },
     tag: {
-        findMany: vi.fn(),
+        names: vi.fn(),
     },
     socialGraph: {
-        findMany: vi.fn(),
+        following: vi.fn(), followers: vi.fn(),
     },
 }));
 
@@ -30,17 +30,19 @@ describe('xRPC: /xrpc/blue.rito.feed.getLatestBookmarkTag', () => {
         vi.clearAllMocks();
 
         // Default mock implementations
-        prismaMock.bookmark.findMany.mockResolvedValue([
+        prismaMock.bookmark.matchingUris.mockResolvedValue([{ uri: "test" }]);
+        prismaMock.bookmarkTag.totals.mockResolvedValue([{ tag_id: 1, count: 10 }]);
+        prismaMock.bookmark.recentTags.mockResolvedValue([
             {
                 uri: 'at://did:plc:xxx/blue.rito.feed.bookmark/1',
                 tags: [{ tag: { id: 1, name: 'test' } }],
             },
         ]);
-        prismaMock.bookmarkTag.groupBy.mockResolvedValue([
-            { tag_id: 1, _count: { tag_id: 10 } },
-            { tag_id: 2, _count: { tag_id: 5 } },
+        prismaMock.bookmarkTag.counts.mockResolvedValue([
+            { tag_id: 1, count: 10 },
+            { tag_id: 2, count: 5 },
         ]);
-        prismaMock.tag.findMany.mockResolvedValue([
+        prismaMock.tag.names.mockResolvedValue([
             { id: 1, name: 'test' },
             { id: 2, name: 'example' },
         ]);
@@ -53,7 +55,7 @@ describe('xRPC: /xrpc/blue.rito.feed.getLatestBookmarkTag', () => {
 
         expect(response.status).toBe(200);
         expect(Array.isArray(data)).toBe(true);
-        expect(prismaMock.bookmark.findMany).toHaveBeenCalled();
+        expect(prismaMock.bookmark.recentTags).toHaveBeenCalled();
     });
 
     it('選択されたタグでフィルタする', async () => {
@@ -72,13 +74,7 @@ describe('xRPC: /xrpc/blue.rito.feed.getLatestBookmarkTag', () => {
         await response.json();
 
         expect(response.status).toBe(200);
-        expect(prismaMock.bookmark.findMany).toHaveBeenCalledWith(expect.objectContaining({
-            where: expect.objectContaining({
-                OR: expect.arrayContaining([
-                    { handle: 'user.bsky.social' }
-                ])
-            })
-        }));
+        expect(prismaMock.bookmark.matchingUris).toHaveBeenCalledWith(expect.arrayContaining(['user.bsky.social']), expect.any(Array));
     });
 
     it('actor(did)でフィルタする', async () => {
@@ -87,18 +83,12 @@ describe('xRPC: /xrpc/blue.rito.feed.getLatestBookmarkTag', () => {
         await response.json();
 
         expect(response.status).toBe(200);
-        expect(prismaMock.bookmark.findMany).toHaveBeenCalledWith(expect.objectContaining({
-            where: expect.objectContaining({
-                OR: expect.arrayContaining([
-                    { did: 'did:plc:user' }
-                ])
-            })
-        }));
+        expect(prismaMock.bookmark.matchingUris).toHaveBeenCalledWith(expect.arrayContaining(['did:plc:user']), expect.any(Array));
     });
 
     it('relationship=following でフィルタする', async () => {
         const observerDid = 'did:plc:observer';
-        prismaMock.socialGraph.findMany.mockResolvedValueOnce([
+        prismaMock.socialGraph.following.mockResolvedValueOnce([
             { targetDid: 'did:plc:target1' },
             { targetDid: 'did:plc:target2' },
         ]);
@@ -110,22 +100,15 @@ describe('xRPC: /xrpc/blue.rito.feed.getLatestBookmarkTag', () => {
         expect(response.status).toBe(200);
 
         // Check if socialGraph was queried correctly
-        expect(prismaMock.socialGraph.findMany).toHaveBeenCalledWith({
-            where: { observerDid: observerDid, type: 'follow' },
-            select: { targetDid: true }
-        });
+        expect(prismaMock.socialGraph.following).toHaveBeenCalledWith(observerDid);
 
         // Check if bookmark query included the target DIDs + observer DID
-        expect(prismaMock.bookmark.findMany).toHaveBeenCalledWith(expect.objectContaining({
-            where: expect.objectContaining({
-                did: { in: expect.arrayContaining(['did:plc:target1', 'did:plc:target2', observerDid]) }
-            })
-        }));
+        expect(prismaMock.bookmark.matchingUris).toHaveBeenCalledWith(expect.arrayContaining(['did:plc:target1', 'did:plc:target2', observerDid]), expect.any(Array));
     });
 
     it('relationship=followers でフィルタする', async () => {
         const observerDid = 'did:plc:observer'; // Me
-        prismaMock.socialGraph.findMany.mockResolvedValueOnce([
+        prismaMock.socialGraph.followers.mockResolvedValueOnce([
             { observerDid: 'did:plc:follower1' }, // follower
         ]);
 
@@ -136,29 +119,22 @@ describe('xRPC: /xrpc/blue.rito.feed.getLatestBookmarkTag', () => {
         expect(response.status).toBe(200);
 
         // Check if socialGraph was queried correctly
-        expect(prismaMock.socialGraph.findMany).toHaveBeenCalledWith({
-            where: { targetDid: observerDid, type: 'follow' },
-            select: { observerDid: true }
-        });
+        expect(prismaMock.socialGraph.followers).toHaveBeenCalledWith(observerDid);
 
-        expect(prismaMock.bookmark.findMany).toHaveBeenCalledWith(expect.objectContaining({
-            where: expect.objectContaining({
-                did: { in: expect.arrayContaining(['did:plc:follower1', observerDid]) }
-            })
-        }));
+        expect(prismaMock.bookmark.matchingUris).toHaveBeenCalledWith(expect.arrayContaining(['did:plc:follower1', observerDid]), expect.any(Array));
     });
 
     it('relationship=mutual でフィルタする', async () => {
         const observerDid = 'did:plc:observer';
 
         // Mock following
-        prismaMock.socialGraph.findMany.mockResolvedValueOnce([
+        prismaMock.socialGraph.following.mockResolvedValueOnce([
             { targetDid: 'did:plc:friend' },
             { targetDid: 'did:plc:only_following' },
         ]);
 
         // Mock followers
-        prismaMock.socialGraph.findMany.mockResolvedValueOnce([
+        prismaMock.socialGraph.followers.mockResolvedValueOnce([
             { observerDid: 'did:plc:friend' },
             { observerDid: 'did:plc:only_follower' },
         ]);
@@ -170,16 +146,12 @@ describe('xRPC: /xrpc/blue.rito.feed.getLatestBookmarkTag', () => {
         expect(response.status).toBe(200);
 
         // Should verify intersection: 'did:plc:friend' only (plus observerDid)
-        expect(prismaMock.bookmark.findMany).toHaveBeenCalledWith(expect.objectContaining({
-            where: expect.objectContaining({
-                did: { in: expect.arrayContaining(['did:plc:friend', observerDid]) }
-            })
-        }));
+        expect(prismaMock.bookmark.matchingUris).toHaveBeenCalledWith(expect.arrayContaining(['did:plc:friend', observerDid]), expect.any(Array));
 
         // Should NOT contain non-mutuals
         // Note: expect.not.arrayContaining is tricky, so let's check the args manually or trust the above inclusive check + logic
-        const callArgs = prismaMock.bookmark.findMany.mock.calls[0][0];
-        const dids = callArgs.where.did.in;
+        const callArgs = prismaMock.bookmark.matchingUris.mock.calls[0][0];
+        const dids = callArgs;
         expect(dids).toContain('did:plc:friend');
         expect(dids).toContain(observerDid);
         expect(dids).not.toContain('did:plc:only_following');

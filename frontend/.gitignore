@@ -46,3 +46,6 @@ next-env.d.ts
 .tmp/
 playwright-report/
 test-results/
+src/generated/contract.json
+src/generated/contract.d.ts
+.serena/

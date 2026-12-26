@@ -1,164 +1,148 @@
-generator client {
-  provider = "prisma-client-js"
-}
-
-datasource db {
-  provider = "postgresql"
-}
-model Bookmark {
-  uri             String          @id
-  did             String
-  subject         String
-  ogp_title       String?
-  ogp_description String?
-  ogp_image       String?
-  created_at      DateTime        @default(now()) @db.Timestamptz
-  indexed_at      DateTime        @default(now()) @db.Timestamptz
-  moderation_result String? 
-
-  comments        Comment[]
-  tags            BookmarkTag[]
-
-  user UserDidHandle @relation(fields: [did], references: [did], name: "BookmarkUser")
-  handle String? @map("handle") // 物理名 handle
-  category String?
-
-  @@index([did, created_at(sort: Desc)])
-}
-
-model Post {
-  uri               String   @id
-  did               String
-  text              String
-  lang              String[]
-  indexed_at        DateTime @default(now()) @db.Timestamptz
-  moderation_result String?
-
-  user   UserDidHandle @relation(fields: [did], references: [did], name: "PostUser")
-  handle String?       @map("handle")
-
-  uris   PostUri[]     @relation("PostUris") // 1対多
-}
-
-model PostUri {
-  id     Int    @id @default(autoincrement())
-  post   Post   @relation(fields: [postUri], references: [uri], name: "PostUris")
-  postUri String
-  uri    String
-
-  @@index([postUri]) // 検索用インデックス
+// use prisma-8
+capabilities {
+  +postgres17
+  +postgresDriver
 }
 
 model UserDidHandle {
-  did    String   @id
-  handle String   @default("unknown")
-  unblur_moderation_categories String[] @default([])
-
-  bookmarks Bookmark[] @relation("BookmarkUser")
-  posts     Post[]     @relation("PostUser")
+  did                          String     @id(map: "UserDidHandle_pkey")
+  handle                       String     @default("unknown")
+  unblur_moderation_categories String?[]? @default([])
+  bookmarks                    Bookmark[]
+  posts                        Post[]
 }
 
-model Comment {
-  id           Int      @id @default(autoincrement())
-  bookmark_uri String                               // Bookmark.uri と対応
-  lang         String
-  title        String?
-  comment      String?
+model Bookmark {
+  uri               String                 @id(map: "Bookmark_pkey")
+  did               String
+  subject           String
+  ogp_title         String?
+  ogp_description   String?
+  ogp_image         String?
+  created_at        DateTime(precision: 6) @default(now())
+  indexed_at        DateTime(precision: 6) @default(now())
+  moderation_result String?
+  handle            String?
+  category          String?
+  tags              BookmarkTag[]
+  comments          Comment[]
+  user              UserDidHandle          @relation(fields: [did], references: [did], onDelete: Restrict, onUpdate: Cascade, map: "Bookmark_did_fkey", index: "Bookmark_did_created_at_idx")
 
-  bookmark          Bookmark @relation(fields: [bookmark_uri], references: [uri], onDelete: Cascade)
-  moderation_result String?  
-  
-  @@index([bookmark_uri])  // インデックス追加
-  @@unique([bookmark_uri, lang], name: "bookmark_uri_lang") 
+  @@index([did, sort(created_at, Desc)], map: "Bookmark_did_created_at_idx")
 }
 
 model Tag {
-  id        Int           @id @default(autoincrement())
-  name      String        @unique
-  bookmarks BookmarkTag[]
+  id           Int           @id(map: "Tag_pkey") @default(autoincrement())
+  name         String
+  bookmarkTags BookmarkTag[]
+
+  @@index([name], map: "Tag_name_key", unique: true)
 }
 
 model BookmarkTag {
   bookmark_uri String
   tag_id       Int
+  bookmark     Bookmark @relation(fields: [bookmark_uri], references: [uri], onDelete: Cascade, onUpdate: Cascade, map: "BookmarkTag_bookmark_uri_fkey")
+  tag          Tag      @relation(fields: [tag_id], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "BookmarkTag_tag_id_fkey", index: false)
 
-  bookmark Bookmark @relation(fields: [bookmark_uri], references: [uri], onDelete: Cascade)
-  tag      Tag      @relation(fields: [tag_id], references: [id], onDelete: Cascade)
+  @@id([bookmark_uri, tag_id], map: "BookmarkTag_pkey")
+  @@index([bookmark_uri], map: "BookmarkTag_bookmark_uri_idx")
+}
 
-  @@id([bookmark_uri, tag_id])
-  @@index([bookmark_uri])  // bookmark_uri 単独での検索を高速化
+model Comment {
+  id                Int      @id(map: "Comment_pkey") @default(autoincrement())
+  bookmark_uri      String
+  lang              String
+  title             String?
+  comment           String?
+  moderation_result String?
+  bookmark          Bookmark @relation(fields: [bookmark_uri], references: [uri], onDelete: Cascade, onUpdate: Cascade, map: "Comment_bookmark_uri_fkey")
+
+  @@index([bookmark_uri], map: "Comment_bookmark_uri_idx")
+  @@index([bookmark_uri, lang], map: "Comment_bookmark_uri_lang_key", unique: true)
 }
 
 model JetstreamIndex {
-  service String @id
-  index   String   // bigint から string に変更
+  service String @id(map: "jetstreamindex_pkey")
+  index   String
 
-  @@map("jetstreamindex") // PostgreSQL のテーブル名
-}
-
-model Resolver {
-  nsid     String
-  did      String
-  schema   String
-  verified Boolean
-  indexed_at      DateTime        @default(now()) @db.Timestamptz
-  
-  @@id([nsid, did])
-  @@map("resolver") // PostgreSQL のテーブル名
-}
-
-model OAuthState {
-  state         String   @id
-  code_verifier String
-  redirect_uri  String
-  return_to     String?   // 任意で戻るページを保存できるように
-  created_at    DateTime @default(now()) @db.Timestamptz
-
-  @@map("OAuthState") // PostgreSQL 上のテーブル名を変更
-}
-
-model NodeOAuthState {
-  key         String   @id
-  state       String
-
-  @@map("NodeOAuthState")
-}
-
-model NodeOAuthSession {
-  key         String   @id
-  session     String
-  updatedAt   DateTime @default(now()) @updatedAt
-
-  @@map("NodeOAuthSession") 
+  @@map("jetstreamindex")
 }
 
 model Like {
-  aturi      String   @id       // ← 主キーを at-uri に変更
-  subject     String   // subject(URL) or uri(ATURI)
-  did        String   // Likeしたユーザー
-  created_at DateTime @default(now()) @db.Timestamptz
+  aturi      String                 @id(map: "Like_pkey")
+  subject    String
+  did        String
+  created_at DateTime(precision: 6) @default(now())
 
-  @@index([subject])
-  @@map("Like") // PostgreSQL 上のテーブル名
+  @@index([subject], map: "Like_subject_idx")
 }
 
+model NodeOAuthSession {
+  key       String                       @id(map: "NodeOAuthSession_pkey")
+  session   String
+  updatedAt DateTime(storage: timestamp) @default(now())
+}
+
+model NodeOAuthState {
+  key   String @id(map: "NodeOAuthState_pkey")
+  state String
+}
+
+model OAuthState {
+  state         String                 @id(map: "OAuthState_pkey")
+  code_verifier String
+  redirect_uri  String
+  return_to     String?
+  created_at    DateTime(precision: 6) @default(now())
+}
+
+model Post {
+  uri               String                 @id(map: "Post_pkey")
+  did               String
+  text              String
+  lang              String?[]?
+  indexed_at        DateTime(precision: 6) @default(now())
+  moderation_result String?
+  handle            String?
+  postUris          PostUri[]
+  user              UserDidHandle          @relation(fields: [did], references: [did], onDelete: Restrict, onUpdate: Cascade, map: "Post_did_fkey", index: false)
+}
 
 model PostToBookmark {
-  sub         String   @id
+  sub  String @id(map: "PostToBookmark_pkey")
   lang String @default("ja")
-  @@index([sub])
 
-  @@map("PostToBookmark") 
+  @@index([sub], map: "PostToBookmark_sub_idx")
+}
+
+model PostUri {
+  id      Int    @id(map: "PostUri_pkey") @default(autoincrement())
+  postUri String
+  uri     String
+  post    Post   @relation(fields: [postUri], references: [uri], onDelete: Restrict, onUpdate: Cascade, map: "PostUri_postUri_fkey")
+
+  @@index([postUri], map: "PostUri_postUri_idx")
+}
+
+model Resolver {
+  nsid       String
+  did        String
+  schema     String
+  verified   Boolean
+  indexed_at DateTime(precision: 6) @default(now())
+
+  @@id([nsid, did], map: "resolver_pkey")
+  @@map("resolver")
 }
 
 model SocialGraph {
   observerDid String
   targetDid   String
-  type        String
-  indexedAt   DateTime @default(now())
+  _type       String                       @map("type")
+  indexedAt   DateTime(storage: timestamp) @default(now())
 
-  @@id([observerDid, targetDid])
-  @@index([observerDid])
-  @@index([targetDid])
-  @@map("SocialGraph")
+  @@id([observerDid, targetDid], map: "SocialGraph_pkey")
+  @@index([observerDid], map: "SocialGraph_observerDid_idx")
+  @@index([targetDid], map: "SocialGraph_targetDid_idx")
 }

@@ -19,9 +19,9 @@ BEGIN
     b.ogp_title,
     b.ogp_description,
     b.ogp_image,
-    b.created_at,
-    b.indexed_at,
-    b.verified,
+    b.created_at AT TIME ZONE 'UTC',
+    b.indexed_at AT TIME ZONE 'UTC',
+    COALESCE(bool_or(t.name = 'Verified'), false),
     COALESCE(jsonb_agg(DISTINCT jsonb_build_object(
       'lang', c.lang,
       'title', c.title,
@@ -33,7 +33,7 @@ BEGIN
   LEFT JOIN "BookmarkTag" bt ON bt.bookmark_uri = b.uri
   LEFT JOIN "Tag" t ON t.id = bt.tag_id
   WHERE b.uri = p_uri
-  GROUP BY b.uri, b.subject, b.ogp_title, b.ogp_description, b.ogp_image, b.created_at, b.indexed_at, b.verified;
+  GROUP BY b.uri;
 END;
 $BODY$;
 

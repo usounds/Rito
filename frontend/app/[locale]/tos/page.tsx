@@ -1,9 +1,9 @@
+import { JsonLd } from '@/components/JsonLd';
+import { readLegalDocument } from '@/logic/legalDocument';
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { Container, Paper, Typography } from "@mantine/core";
-import fs from "fs";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
-import path from "path";
 import ReactMarkdown from "react-markdown";
 import type { Metadata } from "next";
 import { getBaseUrl, getDefaultOgImage, getPublicPageAlternates } from "@/seo/publicPages";
@@ -59,23 +59,11 @@ export default async function TosPage({ params }: PageProps) {
     "inLanguage": locale,
   };
 
-  // tos フォルダ内の md を参照
-  const filePath = path.join(process.cwd(), "app", "[locale]", "tos", `${locale}.md`);
-  const fallbackPath = path.join(process.cwd(), "app", "[locale]", "tos", "en.md");
-
-  let content: string;
-  try {
-    content = fs.readFileSync(filePath, "utf-8");
-  } catch {
-    content = fs.readFileSync(fallbackPath, "utf-8");
-  }
+  const content = readLegalDocument('tos', locale);
 
   return (
     <Container size="md" mx="auto" my="xl">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <JsonLd data={jsonLd} />
       <Breadcrumbs items={[{ label: t("header.termofuse") }]} />
       <Paper
         p={{ base: "md", sm: "xl" }}

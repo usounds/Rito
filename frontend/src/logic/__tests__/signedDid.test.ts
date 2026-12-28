@@ -5,7 +5,7 @@ afterEach(() => vi.unstubAllEnvs());
 describe('signed DID', () => {
   it.each([undefined, '', 'secret'])('fails closed for insecure secret %s', secret => {
     vi.stubEnv('COOKIE_SECRET', secret);
-    const forged = 'did:plc:victim.' + crypto.createHmac('sha256', 'secret').update('did:plc:victim').digest('hex');
+    const forged = 'did:plc:victim.' + crypto.createHmac('sha256', secret || 'secret').update('did:plc:victim').digest('hex');
     expect(() => verifySignedDid(forged)).toThrow('COOKIE_SECRET');
     expect(() => signDid('did:plc:victim')).toThrow('COOKIE_SECRET');
   });

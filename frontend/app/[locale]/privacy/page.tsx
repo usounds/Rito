@@ -1,5 +1,5 @@
-import fs from "fs";
-import path from "path";
+import { JsonLd } from '@/components/JsonLd';
+import { readLegalDocument } from '@/logic/legalDocument';
 import ReactMarkdown from "react-markdown";
 import { Container, Paper, Typography } from "@mantine/core";
 import Breadcrumbs from "@/components/Breadcrumbs";
@@ -59,23 +59,11 @@ export default async function PrivacyPage({ params }: PageProps) {
     "inLanguage": locale,
   };
 
-  // privacy フォルダ内の md を参照
-  const filePath = path.join(process.cwd(), "app", "[locale]", "privacy", `${locale}.md`);
-  const fallbackPath = path.join(process.cwd(), "app", "[locale]", "privacy", "en.md");
-
-  let content: string;
-  try {
-    content = fs.readFileSync(filePath, "utf-8");
-  } catch {
-    content = fs.readFileSync(fallbackPath, "utf-8");
-  }
+  const content = readLegalDocument('privacy', locale);
 
   return (
     <Container size="md" mx="auto" my="xl">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <JsonLd data={jsonLd} />
       <Breadcrumbs items={[{ label: t("header.privacypolicy") }]} />
       <Paper
         p={{ base: "md", sm: "xl" }}

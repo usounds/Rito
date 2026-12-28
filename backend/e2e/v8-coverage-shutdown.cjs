@@ -41,7 +41,7 @@ if (oauthMockPort > 0) {
       const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
       console.log(JSON.stringify({
         event: 'mock-put-record',
-        authorization: request.headers.authorization,
+        hasExpectedAuthorization: request.headers.authorization?.startsWith('DPoP e2e-access-token') === true,
         hasDpopProof: typeof request.headers.dpop === 'string',
         body,
       }));
@@ -61,7 +61,7 @@ if (oauthMockPort > 0) {
   });
 
   server.listen(oauthMockPort, '127.0.0.1', () => {
-    console.log(JSON.stringify({ event: 'mock-oauth-pds-listening', oauthMockPort }));
+    console.log(JSON.stringify({ event: 'mock-oauth-pds-listening' }));
   });
 }
 

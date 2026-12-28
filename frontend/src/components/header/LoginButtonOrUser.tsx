@@ -1,6 +1,7 @@
 "use client";
 import { Authentication } from "@/components/Authentication";
 import { resolveHandleViaDoH, resolveHandleViaHttp } from '@/logic/HandleDidredolver';
+import { useBookmarkPolling } from '@/logic/useBookmarkPolling';
 import { useMyBookmark } from "@/state/MyBookmark";
 import { useXrpcAgentStore } from "@/state/XrpcAgent";
 import { Bookmark, TagRanking } from '@/type/ApiTypes';
@@ -295,30 +296,7 @@ export function LoginButtonOrUser({ closeDrawer }: LoginButtonOrUserProps) {
         })();
     }, [handle, activeDid, isLoginProcess, setIsLoginProcess, setTagRanking, setUserProf, setActiveDid, setMyBookmark, tagRanking.length, messages, loader]);
 
-    useEffect(() => {
-        if (!activeDid) return;
-
-        const fetchBookmarks = async () => {
-            try {
-                const res = await fetch(
-                    `/xrpc/blue.rito.feed.getActorBookmarks?actor=${encodeURIComponent(activeDid)}`
-                );
-                if (!res.ok) return;
-
-                const data: Bookmark[] = await res.json();
-                setMyBookmark(data);
-            } catch (error) {
-                console.error("Failed to refresh bookmarks:", error);
-            }
-        };
-
-        void fetchBookmarks();
-        const id = setInterval(() => {
-            void fetchBookmarks();
-        }, 10_000);
-
-        return () => clearInterval(id);
-    }, [activeDid, setMyBookmark]);
+    useBookmarkPolling(activeDid);
 
     useEffect(() => {
         if (!isNeedReload || !activeDid) return;

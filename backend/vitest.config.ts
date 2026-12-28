@@ -13,6 +13,7 @@ export default defineConfig({
             exclude: [
                 'src/**/__tests__/**',
                 'src/lexicons/**',
+                'src/scripts/**',
                 'src/index.ts',        // Entry point with side effects
                 'src/db.ts',           // Prisma-dependent module
                 'src/lib/HandleOauthClientNode.ts', // OAuth client with top-level await

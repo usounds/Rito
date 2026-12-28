@@ -1,5 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@/test-utils';
+
+vi.mock('@mantine/core', async () => {
+    const actual = await vi.importActual<typeof import('@mantine/core')>('@mantine/core');
+    return {
+        ...actual,
+        Transition: ({ mounted, children }: { mounted: boolean; children: (styles: Record<string, unknown>) => React.ReactNode }) =>
+            mounted ? <>{children({})}</> : null,
+    };
+});
+
 import { CookieConsent } from '../CookieConsent';
 
 beforeEach(() => {

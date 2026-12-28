@@ -24,7 +24,7 @@ describe('Header', () => {
         expect(screen.getByRole('link', { name: messages.header.browse })).toHaveAttribute('href', '/ja/bookmark/search');
         expect(screen.getByRole('link', { name: messages.header.about })).toHaveAttribute('href', '/ja/about');
 
-        fireEvent.click(screen.getByRole('button', { name: messages.header.navigation }));
+        fireEvent.click(screen.getByRole('button', { name: messages.header.navigation, hidden: true }));
         expect(screen.getByRole('dialog')).toBeInTheDocument();
         const drawerLinks = screen.getAllByRole('link', { name: messages.header.about });
         fireEvent.click(drawerLinks[drawerLinks.length - 1]);

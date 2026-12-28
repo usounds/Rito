@@ -24,15 +24,25 @@ test.describe('Settings and UI Utils', () => {
     }
   });
 
-  test('should toggle color mode', async ({ page }) => {
+  test('should toggle color mode', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'Desktop header color mode toggle is hidden on mobile');
+
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('data-mantine-color-scheme', /^(light|dark)$/);
+
     // カラーモード切り替えボタン (SwitchColorMode)
-    const colorToggle = page.getByRole('button').filter({ has: page.locator('svg') }).and(page.locator('[aria-label*="mode"], [title*="mode"]')).first();
-    
-    if (await colorToggle.isVisible()) {
-      await colorToggle.click();
-      // Mantineのテーマが切り替わることを確認（属性やクラスの変化など）
-      // ここではエラーが起きないことだけ確認
+    const colorToggle = page.getByRole('button', { name: 'Toggle color scheme' }).first();
+    await expect(colorToggle).toBeVisible();
+
+    const initialScheme = await html.getAttribute('data-mantine-color-scheme');
+    const nextScheme = initialScheme === 'dark' ? 'light' : 'dark';
+
+    if (initialScheme === 'light') {
+      await expect(colorToggle.locator('svg.lucide-moon')).toBeVisible();
     }
+
+    await colorToggle.click();
+    await expect(html).toHaveAttribute('data-mantine-color-scheme', nextScheme);
   });
 
   test('should show mobile drawer on small screens', async ({ page, isMobile }) => {

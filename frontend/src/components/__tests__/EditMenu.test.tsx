@@ -63,6 +63,9 @@ describe('bookmark action menu', () => {
         render(<EditMenu subject={subject} title="Article" />);
         openMenu();
         fireEvent.click(await screen.findByText(messages.detail.menu.share.title));
-        fireEvent.click(await screen.findByText(`Share https://rito.blue/ja/bookmark/details?uri=${encodeURIComponent(subject)} false`));
+        const expectedLabel = `Share https://rito.blue/ja/bookmark/details?uri=${encodeURIComponent(subject)} false`;
+        const shareButton = await screen.findByText(expectedLabel);
+        expect(shareButton).toBeInTheDocument();
+        fireEvent.click(shareButton);
     });
 });

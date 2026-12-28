@@ -135,6 +135,26 @@ describe('private bookmark record operations', () => {
     fetchMock.mockResolvedValueOnce(respond({ csrfToken: 'token' })).mockResolvedValueOnce(respond({ message: 'Unavailable' }, 500));
     await expect(requestPrivateAuthorization()).rejects.toThrow('Unavailable');
   });
+  it('validates authorization redirect URLs before navigating', async () => {
+    const originalWindow = globalThis.window;
+    const mockLocation = { href: 'https://rito.blue/ja/my/bookmark', origin: 'https://rito.blue' };
+    vi.stubGlobal('window', { location: mockLocation });
+    try {
+      fetchMock.mockResolvedValueOnce(respond({ csrfToken: 'token' })).mockResolvedValueOnce(respond({ url: 'javascript:alert(1)' }));
+      await expect(requestPrivateAuthorization('/ja/my/bookmark')).rejects.toThrow('Unsafe redirect URL');
+      expect(mockLocation.href).toBe('https://rito.blue/ja/my/bookmark');
+
+      fetchMock.mockResolvedValueOnce(respond({ csrfToken: 'token' })).mockResolvedValueOnce(respond({ url: 'http://evil.example/oauth' }));
+      await expect(requestPrivateAuthorization('/ja/my/bookmark')).rejects.toThrow('Unsafe redirect URL');
+      expect(mockLocation.href).toBe('https://rito.blue/ja/my/bookmark');
+
+      fetchMock.mockResolvedValueOnce(respond({ csrfToken: 'token' })).mockResolvedValueOnce(respond({ url: 'https://pds.example/oauth/authorize' }));
+      await expect(requestPrivateAuthorization('/ja/my/bookmark')).resolves.toBeUndefined();
+      expect(mockLocation.href).toBe('https://pds.example/oauth/authorize');
+    } finally {
+      vi.stubGlobal('window', originalWindow);
+    }
+  });
 });
 
 

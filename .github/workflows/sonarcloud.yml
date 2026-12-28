@@ -44,11 +44,13 @@ jobs:
           cache-dependency-path: |
             frontend/pnpm-lock.yaml
             backend/pnpm-lock.yaml
+            extension/pnpm-lock.yaml
 
       - name: Install dependencies
         run: |
           pnpm --dir frontend install --frozen-lockfile
           pnpm --dir backend install --frozen-lockfile
+          pnpm --dir extension install --frozen-lockfile
 
       - name: Generate Prisma contracts
         run: |
@@ -59,8 +61,10 @@ jobs:
         run: |
           pnpm --dir frontend run test:coverage --coverage.reporter=lcov --coverage.reporter=text-summary
           pnpm --dir backend run test:coverage --coverage.reporter=lcov --coverage.reporter=text-summary
+          pnpm --dir extension run test:coverage --coverage.reporter=lcov --coverage.reporter=text-summary
           sed -i 's|^SF:|SF:frontend/|' frontend/coverage/lcov.info
           sed -i 's|^SF:|SF:backend/|' backend/coverage/lcov.info
+          sed -i 's|^SF:|SF:extension/|' extension/coverage/lcov.info
 
       - name: Cache SonarQube packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

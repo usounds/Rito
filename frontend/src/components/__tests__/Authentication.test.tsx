@@ -170,4 +170,44 @@ describe('Authentication with FedCM support', () => {
       expect(window.location.href).toBe('https://atpassport.net/ja/authentication?mock=1');
     });
   });
+
+  it('安全でないスキームのリダイレクトURLは遷移せず拒否する', async () => {
+    const user = userEvent.setup();
+
+    global.fetch = vi.fn().mockImplementation((url: string) => {
+      if (url === '/api/csrf') {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ csrfToken: 'csrf-123' }),
+        } as Response);
+      }
+      if (url === '/api/oauth/login') {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ url: 'javascript:alert(1)' }),
+        } as Response);
+      }
+      return Promise.reject(new Error('Unknown url: ' + url));
+    });
+
+    mockRequestHandleAssist.mockResolvedValueOnce({
+      username: 'alice.bsky.social',
+      did: 'did:plc:alice123',
+      token: 'mock-token',
+    });
+
+    render(<Authentication lang="ja" />);
+
+    const checkbox = screen.getByRole('checkbox');
+    await user.click(checkbox);
+
+    const passportButton = screen.getByRole('button', { name: /@passportでログイン/i });
+    await user.click(passportButton);
+
+    await waitFor(() => {
+      expect(global.fetch).toHaveBeenCalledWith('/api/oauth/login', expect.anything());
+    });
+
+    expect(window.location.href).toBe('https://rito.blue/ja');
+  });
 });

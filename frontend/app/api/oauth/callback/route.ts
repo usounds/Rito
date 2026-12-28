@@ -5,9 +5,17 @@ import { Agent } from "@atproto/api";
 import { signDid } from '@/logic/signedDid';
 import { oauthReturnUrl } from "@/logic/oauthReturnUrl";
 
+const ATPROTO_HANDLE_RE = /^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$/;
+const ATPROTO_DID_RE = /^did:(plc:[a-z2-7]{24}|web:[a-zA-Z0-9.-]+)$/;
+
+function isValidAtprotoIdentifier(value: string): boolean {
+  return value.length <= 253 && (ATPROTO_HANDLE_RE.test(value) || ATPROTO_DID_RE.test(value));
+}
+
 export async function GET(req: NextRequest) {
   const url = new URL(req.url);
   const params = url.searchParams;
+  const home = new URL("/", process.env.NEXT_PUBLIC_URL!);
 
   const client = await getOAuthClient();
   const error = params.get("error");
@@ -15,10 +23,26 @@ export async function GET(req: NextRequest) {
     // サイレントサインインのリトライ
     const handle = req.cookies.get("HANDLE")?.value;
 
-    if (!handle) return NextResponse.redirect(new URL("/", req.url));
+    if (!handle || !isValidAtprotoIdentifier(handle)) {
+      const res = NextResponse.redirect(home);
+      res.cookies.delete({ name: "HANDLE", path: "/" });
+      return res;
+    }
 
-    const url = await client.authorize(handle);
-    return NextResponse.redirect(url);
+    try {
+      const authorizeUrl = await client.authorize(handle);
+      const isAllowedProtocol =
+        authorizeUrl.protocol === "https:" ||
+        (process.env.NODE_ENV !== "production" &&
+          authorizeUrl.protocol === "http:" &&
+          (authorizeUrl.hostname === "localhost" || authorizeUrl.hostname === "127.0.0.1"));
+      if (!authorizeUrl.hostname || authorizeUrl.username || authorizeUrl.password || !isAllowedProtocol) {
+        return NextResponse.redirect(home);
+      }
+      return NextResponse.redirect(authorizeUrl);
+    } catch {
+      return NextResponse.redirect(home);
+    }
   }
 
   try {
@@ -35,9 +59,18 @@ export async function GET(req: NextRequest) {
       console.error('Failed to update session updatedAt', message);
     });
     // もし redirectTo が必要ならクッキーから取得してリダイレクト
-    const redirectTo = req.cookies.get("REDIRECT_TO")?.value || "/";
+    const candidate = oauthReturnUrl(req.cookies.get("REDIRECT_TO")?.value);
+    const relativeTarget = `${candidate.pathname}${candidate.search}${candidate.hash}`;
+    const redirectTarget =
+      candidate.origin === home.origin &&
+      candidate.protocol === home.protocol &&
+      relativeTarget.startsWith("/") &&
+      !relativeTarget.startsWith("//") &&
+      !relativeTarget.includes("\\")
+        ? new URL(relativeTarget, home.origin)
+        : home;
 
-    const response = NextResponse.redirect(oauthReturnUrl(redirectTo));
+    const response = NextResponse.redirect(redirectTarget);
 
     response.cookies.set("USER_DID", signDid(session.did), {
       httpOnly: true,
@@ -51,10 +84,18 @@ export async function GET(req: NextRequest) {
     return response
 
   } catch {
+    const candidate = oauthReturnUrl(req.cookies.get("REDIRECT_TO")?.value);
+    const relativeTarget = `${candidate.pathname}${candidate.search}${candidate.hash}`;
+    const redirectTarget =
+      candidate.origin === home.origin &&
+      candidate.protocol === home.protocol &&
+      relativeTarget.startsWith("/") &&
+      !relativeTarget.startsWith("//") &&
+      !relativeTarget.includes("\\")
+        ? new URL(relativeTarget, home.origin)
+        : home;
 
-    const redirectTo = req.cookies.get("REDIRECT_TO")?.value || "/";
-
-    const response = NextResponse.redirect(oauthReturnUrl(redirectTo));
+    const response = NextResponse.redirect(redirectTarget);
     return response
   }
 }

@@ -1,15 +1,20 @@
 import { generateKeyPairSync } from 'node:crypto';
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
-import { spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const backendDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const runId = `${process.pid}-${Date.now()}`;
 const image = process.env.BACKEND_E2E_IMAGE ?? 'rito-backend:e2e';
+if (!/^[a-zA-Z0-9][a-zA-Z0-9._/:@-]{0,255}$/.test(image)) {
+  throw new Error(`Invalid BACKEND_E2E_IMAGE value: ${image}`);
+}
+const prismaCli = path.join(backendDir, 'node_modules/prisma/dist/prisma.js');
+const maxCommandBufferBytes = 20 * 1024 * 1024;
 const network = `rito-backend-e2e-${runId}`;
 const postgres = `rito-backend-e2e-postgres-${runId}`;
 const mock = `rito-backend-e2e-jetstream-${runId}`;
@@ -31,27 +36,75 @@ const coverageScriptSuffixes = [
 ];
 const coverageDir = mkdtempSync(path.join(os.tmpdir(), 'rito-backend-e2e-coverage-'));
 
-function runCommand(command, args, options = {}) {
-  const result = spawnSync(command, args, {
+function execDockerBinary(args, execOptions) {
+  if (existsSync('/usr/bin/docker')) {
+    return execFileSync('/usr/bin/docker', args, execOptions);
+  }
+  if (existsSync('/usr/local/bin/docker')) {
+    return execFileSync('/usr/local/bin/docker', args, execOptions);
+  }
+  if (existsSync('/opt/homebrew/bin/docker')) {
+    return execFileSync('/opt/homebrew/bin/docker', args, execOptions);
+  }
+  if (existsSync('/Applications/Docker.app/Contents/Resources/bin/docker')) {
+    return execFileSync('/Applications/Docker.app/Contents/Resources/bin/docker', args, execOptions);
+  }
+  throw new Error('Docker CLI binary not found in standard system paths');
+}
+
+function runDockerCommand(args, { allowFailure = false } = {}) {
+  const execOptions = {
     cwd: backendDir,
     encoding: 'utf8',
-    maxBuffer: 20 * 1024 * 1024,
-    ...options,
-  });
+    maxBuffer: maxCommandBufferBytes,
+    shell: false,
+  };
 
-  if (!options.allowFailure && result.status !== 0) {
+  try {
+    const stdout = execDockerBinary(args, execOptions);
+    return { status: 0, stdout, stderr: '' };
+  } catch (error) {
+    const stdout = typeof error?.stdout === 'string' ? error.stdout : '';
+    const stderr = typeof error?.stderr === 'string' ? error.stderr : '';
+    const status = typeof error?.status === 'number' ? error.status : 1;
+
+    if (allowFailure) {
+      return { status, stdout, stderr };
+    }
+
     throw new Error([
-      `Command failed: ${command} ${args.join(' ')}`,
-      result.stdout,
-      result.stderr,
+      `Command failed: docker ${args.join(' ')}`,
+      error?.message,
+      stdout,
+      stderr,
     ].filter(Boolean).join('\n'));
   }
-
-  return result;
 }
 
 function docker(...args) {
-  return runCommand('docker', args);
+  return runDockerCommand(args);
+}
+
+function runPrismaCommand(args, extraEnv = {}) {
+  try {
+    return execFileSync(process.execPath, [prismaCli, ...args], {
+      cwd: backendDir,
+      encoding: 'utf8',
+      maxBuffer: maxCommandBufferBytes,
+      shell: false,
+      env: { ...process.env, ...extraEnv, PATH: '/usr/bin:/bin' },
+    });
+  } catch (error) {
+    const stdout = typeof error?.stdout === 'string' ? error.stdout : '';
+    const stderr = typeof error?.stderr === 'string' ? error.stderr : '';
+
+    throw new Error([
+      `Command failed: prisma ${args.join(' ')}`,
+      error?.message,
+      stdout,
+      stderr,
+    ].filter(Boolean).join('\n'));
+  }
 }
 
 function delay(milliseconds) {
@@ -85,16 +138,21 @@ async function waitFor(check, description, timeoutMilliseconds = 30_000) {
 }
 
 function removeResources() {
-  runCommand('docker', ['rm', '-f', backend, mock, postgres], { allowFailure: true });
-  runCommand('docker', ['network', 'rm', network], { allowFailure: true });
+  runDockerCommand(['rm', '-f', backend, mock, postgres], { allowFailure: true });
+  runDockerCommand(['network', 'rm', network], { allowFailure: true });
 }
 
 function readFunctionCoverage(directory, expectedSourceLengths) {
   const scripts = [];
   const matchingScripts = [];
 
-  for (const filename of readdirSync(directory).filter((name) => name.endsWith('.json'))) {
-    const coverage = JSON.parse(readFileSync(path.join(directory, filename), 'utf8'));
+  const baseDir = path.resolve(directory);
+  for (const entry of readdirSync(baseDir, { withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    if (path.basename(entry.name) !== entry.name || !/^[a-zA-Z0-9._-]+\.json$/.test(entry.name)) continue;
+    const filePath = path.resolve(baseDir, entry.name);
+    if (!filePath.startsWith(`${baseDir}${path.sep}`)) continue;
+    const coverage = JSON.parse(readFileSync(filePath, 'utf8'));
     for (const script of coverage.result ?? []) {
       const scriptSuffix = coverageScriptSuffixes.find((suffix) => script.url.endsWith(suffix));
       if (!scriptSuffix) continue;
@@ -200,17 +258,15 @@ try {
   );
 
   await waitFor(() => {
-    const result = runCommand('docker', [
+    const result = runDockerCommand([
       'exec', postgres,
       'pg_isready', '-U', databaseUser, '-d', databaseName,
     ], { allowFailure: true });
     return result.status === 0;
   }, 'PostgreSQL readiness');
 
-  runCommand('pnpm', ['run', 'prisma:generate']);
-  runCommand('pnpm', ['run', 'prisma:migrate'], {
-    env: { ...process.env, DATABASE_URL: hostDatabaseUrl },
-  });
+  runPrismaCommand(['contract', 'emit']);
+  runPrismaCommand(['db', 'migrate', '--no-advance-ref'], { DATABASE_URL: hostDatabaseUrl });
 
   docker(
     'exec', postgres,
@@ -377,9 +433,9 @@ try {
     backendFunctionCoverage,
   }, null, 2));
 } catch (error) {
-  const backendLogs = runCommand('docker', ['logs', backend], { allowFailure: true });
-  const mockLogs = runCommand('docker', ['logs', mock], { allowFailure: true });
-  const postgresLogs = runCommand('docker', ['logs', postgres], { allowFailure: true });
+  const backendLogs = runDockerCommand(['logs', backend], { allowFailure: true });
+  const mockLogs = runDockerCommand(['logs', mock], { allowFailure: true });
+  const postgresLogs = runDockerCommand(['logs', postgres], { allowFailure: true });
   console.error('Backend logs:\n', backendLogs.stdout || backendLogs.stderr);
   console.error('Mock Jetstream logs:\n', mockLogs.stdout || mockLogs.stderr);
   console.error('PostgreSQL logs:\n', postgresLogs.stdout || postgresLogs.stderr);

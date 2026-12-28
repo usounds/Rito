@@ -13,6 +13,8 @@
     "zip": "wxt zip && wxt zip -b firefox --sources",
     "postinstall": "wxt prepare",
     "compile": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "submit:chrome": "dotenv -e .env.submit -- npx publish-browser-extension@5.1.0 --chrome-zip .output/rito-extension-$(node -p \"require('./package.json').version\")-chrome.zip",
     "submit:firefox": "dotenv -e .env.submit -- npx publish-browser-extension@5.1.0 --firefox-zip .output/rito-extension-$(node -p \"require('./package.json').version\")-firefox.zip --firefox-sources-zip .output/rito-extension-$(node -p \"require('./package.json').version\")-sources.zip",
     "lex-gen": "lex-cli generate -c ./lex.config.js"
@@ -29,9 +31,12 @@
     "@atcute/lex-cli": "^4.0.1",
     "@types/chrome": "^0.3.10",
     "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "5.1.2",
     "dotenv-cli": "^11.1.0",
+    "jsdom": "^31.3.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
+    "vitest": "^5.1.2",
     "wxt": "^0.21.5"
   }
 }

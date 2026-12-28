@@ -37,6 +37,31 @@ describe('OAuth callback', () => {
         expect(res.headers.get('location')).toBe(target?.startsWith('/') ? `https://rito.blue${target}` : 'https://rito.blue/');
         expect(mocks.signDid).not.toHaveBeenCalled();
     });
+    it.each(['//evil.example/', '/\\evil.example', 'https://rito.blue//evil.example/', '/ja\r\n/evil'])('rejects unsafe redirect targets after successful login: %s', async target => {
+        const res = await GET(request(target));
+        expect(res.headers.get('location')).toBe('https://rito.blue/');
+    });
+    it.each(['//evil.example/', '/\\evil.example', 'https://rito.blue//evil.example/'])('rejects unsafe redirect targets after callback failure: %s', async target => {
+        mocks.callback.mockRejectedValue(new Error('cancelled'));
+        const res = await GET(request(target));
+        expect(res.headers.get('location')).toBe('https://rito.blue/');
+    });
+    it.each(['https://evil.example/', 'not a handle'])('rejects invalid HANDLE cookie on consent retry: %s', async handle => {
+        const res = await GET(request(undefined, 'error=consent_required', handle));
+        expect(res.headers.get('location')).toBe('https://rito.blue/');
+        expect(mocks.authorize).not.toHaveBeenCalled();
+        expect(res.cookies.get('HANDLE')?.value).toBe('');
+    });
+    it.each(['javascript:alert(1)', 'http://evil.example/authorize', 'https://user:pass@pds.example/authorize'])('rejects unsafe authorize URL on consent retry: %s', async badUrl => {
+        mocks.authorize.mockResolvedValue(new URL(badUrl));
+        const res = await GET(request(undefined, 'error=consent_required', 'alice.example'));
+        expect(res.headers.get('location')).toBe('https://rito.blue/');
+    });
+    it('redirects safely to home when authorize throws on consent retry', async () => {
+        mocks.authorize.mockRejectedValue(new Error('authorize failed'));
+        const res = await GET(request(undefined, 'error=consent_required', 'alice.example'));
+        expect(res.headers.get('location')).toBe('https://rito.blue/');
+    });
     it('retries consent with the remembered handle', async () => {
         mocks.authorize.mockResolvedValue(new URL('https://pds.example/authorize'));
         expect((await GET(request(undefined, 'error=consent_required', 'alice.example'))).headers.get('location')).toBe('https://pds.example/authorize');

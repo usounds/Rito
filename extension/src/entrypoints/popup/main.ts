@@ -3,12 +3,31 @@ import { getSession, saveBookmark, getUserTags, fetchOgp, checkDomain, checkDupl
 import { stripTrackingParams } from '@/lib/stripTrackingParams';
 
 // --- Icons (HeroIcons 20 Solid) ---
-const ICONS = {
-  BookmarkIcon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M10 2c-1.716 0-3.408.106-5.07.31C3.806 2.45 3 3.414 3 4.517V17.25a.75.75 0 0 0 1.075.676L10 15.082l5.925 2.844A.75.75 0 0 0 17 17.25V4.517c0-1.103-.806-2.068-1.93-2.207A41.403 41.403 0 0 0 10 2Z"/></svg>',
-  ArrowRightEndOnRectangleIcon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 4.25A2.25 2.25 0 0 1 5.25 2h5.5A2.25 2.25 0 0 1 13 4.25v2a.75.75 0 0 1-1.5 0v-2a.75.75 0 0 0-.75-.75h-5.5a.75.75 0 0 0-.75.75v11.5c0 .414.336.75.75.75h5.5a.75.75 0 0 0 .75-.75v-2a.75.75 0 0 1 1.5 0v2A2.25 2.25 0 0 1 10.75 18h-5.5A2.25 2.25 0 0 1 3 15.75V4.25Z" clip-rule="evenodd"/><path fill-rule="evenodd" d="M6 10a.75.75 0 0 1 .75-.75h9.546l-1.048-.943a.75.75 0 1 1 1.004-1.114l2.5 2.25a.75.75 0 0 1 0 1.114l-2.5 2.25a.75.75 0 1 1-1.004-1.114l1.048-.943H6.75A.75.75 0 0 1 6 10Z" clip-rule="evenodd"/></svg>',
-  ArrowPathIcon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M15.312 11.424a5.5 5.5 0 0 1-9.201 2.466l-.312-.311h2.433a.75.75 0 0 0 0-1.5H3.989a.75.75 0 0 0-.75.75v4.242a.75.75 0 0 0 1.5 0v-2.43l.31.31a7 7 0 0 0 11.712-3.138.75.75 0 0 0-1.449-.39Zm1.23-3.723a.75.75 0 0 0 .219-.53V2.929a.75.75 0 0 0-1.5 0V5.36l-.31-.31A7 7 0 0 0 3.239 8.188a.75.75 0 1 0 1.448.389A5.5 5.5 0 0 1 13.89 6.11l.311.31h-2.432a.75.75 0 0 0 0 1.5h4.243a.75.75 0 0 0 .53-.219Z" clip-rule="evenodd"/></svg>',
-  XMarkIcon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"/></svg>',
-  TagIcon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.5 2A2.5 2.5 0 0 0 2 4.5v3.879a2.5 2.5 0 0 0 .732 1.767l7.5 7.5a2.5 2.5 0 0 0 3.536 0l3.878-3.878a2.5 2.5 0 0 0 0-3.536l-7.5-7.5A2.5 2.5 0 0 0 8.38 2H4.5ZM5 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd"/></svg>',
+type IconPathSpec = {
+  d: string;
+  fillRule?: 'evenodd';
+  clipRule?: 'evenodd';
+};
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+const ICONS: Record<string, readonly IconPathSpec[]> = {
+  BookmarkIcon: [
+    { d: 'M10 2c-1.716 0-3.408.106-5.07.31C3.806 2.45 3 3.414 3 4.517V17.25a.75.75 0 0 0 1.075.676L10 15.082l5.925 2.844A.75.75 0 0 0 17 17.25V4.517c0-1.103-.806-2.068-1.93-2.207A41.403 41.403 0 0 0 10 2Z' },
+  ],
+  ArrowRightEndOnRectangleIcon: [
+    { d: 'M3 4.25A2.25 2.25 0 0 1 5.25 2h5.5A2.25 2.25 0 0 1 13 4.25v2a.75.75 0 0 1-1.5 0v-2a.75.75 0 0 0-.75-.75h-5.5a.75.75 0 0 0-.75.75v11.5c0 .414.336.75.75.75h5.5a.75.75 0 0 0 .75-.75v-2a.75.75 0 0 1 1.5 0v2A2.25 2.25 0 0 1 10.75 18h-5.5A2.25 2.25 0 0 1 3 15.75V4.25Z', fillRule: 'evenodd', clipRule: 'evenodd' },
+    { d: 'M6 10a.75.75 0 0 1 .75-.75h9.546l-1.048-.943a.75.75 0 1 1 1.004-1.114l2.5 2.25a.75.75 0 0 1 0 1.114l-2.5 2.25a.75.75 0 1 1-1.004-1.114l1.048-.943H6.75A.75.75 0 0 1 6 10Z', fillRule: 'evenodd', clipRule: 'evenodd' },
+  ],
+  ArrowPathIcon: [
+    { d: 'M15.312 11.424a5.5 5.5 0 0 1-9.201 2.466l-.312-.311h2.433a.75.75 0 0 0 0-1.5H3.989a.75.75 0 0 0-.75.75v4.242a.75.75 0 0 0 1.5 0v-2.43l.31.31a7 7 0 0 0 11.712-3.138.75.75 0 0 0-1.449-.39Zm1.23-3.723a.75.75 0 0 0 .219-.53V2.929a.75.75 0 0 0-1.5 0V5.36l-.31-.31A7 7 0 0 0 3.239 8.188a.75.75 0 1 0 1.448.389A5.5 5.5 0 0 1 13.89 6.11l.311.31h-2.432a.75.75 0 0 0 0 1.5h4.243a.75.75 0 0 0 .53-.219Z', fillRule: 'evenodd', clipRule: 'evenodd' },
+  ],
+  XMarkIcon: [
+    { d: 'M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z' },
+  ],
+  TagIcon: [
+    { d: 'M4.5 2A2.5 2.5 0 0 0 2 4.5v3.879a2.5 2.5 0 0 0 .732 1.767l7.5 7.5a2.5 2.5 0 0 0 3.536 0l3.878-3.878a2.5 2.5 0 0 0 0-3.536l-7.5-7.5A2.5 2.5 0 0 0 8.38 2H4.5ZM5 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z', fillRule: 'evenodd', clipRule: 'evenodd' },
+  ],
 };
 
 // --- State ---
@@ -66,15 +85,36 @@ const elements = {
 // --- Utilities ---
 const t = (key: any) => browser.i18n.getMessage(key);
 
+function createIconSvg(paths: readonly IconPathSpec[]): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 20 20');
+  svg.setAttribute('fill', 'currentColor');
+
+  for (const spec of paths) {
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', spec.d);
+    if (spec.fillRule) {
+      path.setAttribute('fill-rule', spec.fillRule);
+    }
+    if (spec.clipRule) {
+      path.setAttribute('clip-rule', spec.clipRule);
+    }
+    svg.appendChild(path);
+  }
+
+  return svg;
+}
+
 function renderIcons() {
-  document.querySelectorAll('.icon-container').forEach(el => {
-    const iconName = el.getAttribute('data-icon');
-    if (iconName && ICONS[iconName as keyof typeof ICONS]) {
-      el.innerHTML = ICONS[iconName as keyof typeof ICONS];
-      const svg = el.querySelector('svg');
-      if (svg && iconName === 'ArrowPathIcon' && (el.closest('#loading-overlay') || el.closest('#submit-btn'))) {
-         svg.classList.add('animate-spin');
+  document.querySelectorAll<HTMLElement>('.icon-container').forEach(el => {
+    const iconName = el.dataset.icon;
+    const iconPaths = iconName && Object.hasOwn(ICONS, iconName) ? ICONS[iconName] : undefined;
+    if (iconPaths) {
+      const svg = createIconSvg(iconPaths);
+      if (iconName === 'ArrowPathIcon' && (el.closest('#loading-overlay') || el.closest('#submit-btn'))) {
+        svg.classList.add('animate-spin');
       }
+      el.replaceChildren(svg);
     }
   });
 }
@@ -137,18 +177,18 @@ function updateUI() {
   // Submit Button
   elements.submitBtn.disabled = state.submitting;
   elements.submitBtnText.textContent = state.submitting ? t('buttonSaving') : t('buttonSave');
-  elements.submitBtnIcon.setAttribute('data-icon', state.submitting ? 'ArrowPathIcon' : 'BookmarkIcon');
+  elements.submitBtnIcon.dataset.icon = state.submitting ? 'ArrowPathIcon' : 'BookmarkIcon';
   renderIcons();
 
   // Tags List
-  elements.tagsList.innerHTML = '';
+  elements.tagsList.replaceChildren();
   state.tags.forEach((tag, i) => {
     const span = document.createElement('span');
     span.className = 'tag-badge';
     span.textContent = tag;
     const xIcon = document.createElement('span');
     xIcon.className = 'icon-container ml-1 w-3 h-3 cursor-pointer opacity-60 hover:opacity-100';
-    xIcon.setAttribute('data-icon', 'XMarkIcon');
+    xIcon.dataset.icon = 'XMarkIcon';
     xIcon.addEventListener('click', () => {
       state.tags.splice(i, 1);
       updateUI();
@@ -159,7 +199,7 @@ function updateUI() {
 
   // Suggestions
   elements.suggestionsBox.classList.toggle('hidden', state.displaySuggestions.length === 0);
-  elements.suggestionsList.innerHTML = '';
+  elements.suggestionsList.replaceChildren();
   state.displaySuggestions.forEach(tag => {
     const btn = document.createElement('button');
     btn.className = 'suggestion-tag';
@@ -351,4 +391,8 @@ elements.checkUseOriginalLink.addEventListener('change', (e) => {
 });
 elements.submitBtn.addEventListener('click', handleSubmit);
 
-init().catch(console.error);
+try {
+  await init();
+} catch (e) {
+  console.error(e);
+}

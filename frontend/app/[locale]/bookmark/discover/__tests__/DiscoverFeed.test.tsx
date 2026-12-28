@@ -66,15 +66,16 @@ afterEach(() => {
 
 describe('DiscoverFeed', () => {
     it('renders grid and list view modes and switches view mode', () => {
-        const { rerender } = render(
+        const { unmount } = render(
             <DiscoverFeed initialBookmarks={[makeBookmark()]} category="tech" locale="ja" />
         );
         expect(screen.getByTestId('grid-article')).toHaveTextContent('タイトル1:tech');
         fireEvent.click(screen.getByRole('button', { name: 'List view' }));
         expect(setViewModeMock).toHaveBeenCalledWith('list');
+        unmount();
 
         mockViewMode = 'list';
-        rerender(<DiscoverFeed initialBookmarks={[makeBookmark({ comments: [] })]} category="food" locale="ja" />);
+        render(<DiscoverFeed initialBookmarks={[makeBookmark({ comments: [] })]} category="food" locale="ja" />);
         expect(screen.getByTestId('list-article')).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Grid view' }));
         expect(setViewModeMock).toHaveBeenCalledWith('grid');

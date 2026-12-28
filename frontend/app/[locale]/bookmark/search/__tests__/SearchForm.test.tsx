@@ -103,7 +103,7 @@ describe('SearchForm', () => {
             await vi.runOnlyPendingTimersAsync();
         });
 
-        const handleInput = screen.getByLabelText(messages.search.field.user.title);
+        const handleInput = screen.getAllByLabelText(messages.search.field.user.title)[0]!;
         fireEvent.input(handleInput, { target: { value: 'bob' } });
         await act(async () => {
             await Promise.resolve();

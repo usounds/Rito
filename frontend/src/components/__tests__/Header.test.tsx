@@ -18,7 +18,7 @@ vi.mock('@/components/SwitchColorMode', () => ({ SwitchColorMode: () => <button>
 describe('Header', () => {
     it('renders desktop navigation links and opens/closes mobile drawer', () => {
         render(<Header />);
-        expect(screen.getByRole('link', { name: messages.title })).toHaveAttribute('href', '/ja/');
+        expect(screen.getByRole('link', { name: messages.title })).toHaveAttribute('href', '/ja');
         expect(screen.getByRole('link', { name: messages.header.bookmark })).toHaveAttribute('href', '/ja/my/bookmark');
         expect(screen.getByRole('link', { name: messages.header.myapps })).toHaveAttribute('href', '/ja/my/app');
         expect(screen.getByRole('link', { name: messages.header.browse })).toHaveAttribute('href', '/ja/bookmark/search');

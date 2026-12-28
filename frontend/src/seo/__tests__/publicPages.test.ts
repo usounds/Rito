@@ -1,4 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/i18n/routing', () => ({
+    routing: { locales: ['ja', 'en'], defaultLocale: 'ja' },
+}));
+
 import {
     getBaseUrl,
     getDefaultOgImage,

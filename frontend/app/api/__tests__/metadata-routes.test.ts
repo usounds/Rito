@@ -15,6 +15,9 @@ vi.mock('@/logic/HandlePrismaClient', () => ({
 vi.mock('@/logic/HandleOauthClientNode', () => ({
     getOAuthClient: getOAuthClientMock,
 }));
+vi.mock('@/i18n/routing', () => ({
+    routing: { locales: ['ja', 'en'], defaultLocale: 'ja' },
+}));
 
 import { GET as getResolvers } from '@app/api/resolvers/route';
 import { GET as getJwks } from '@app/api/jwks.json/route';

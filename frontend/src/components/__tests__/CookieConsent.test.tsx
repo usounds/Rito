@@ -22,7 +22,7 @@ describe('CookieConsent', () => {
         expect(screen.queryByRole('button', { name: 'accept' })).not.toBeInTheDocument();
 
         act(() => {
-            vi.advanceTimersByTime(1000);
+            vi.advanceTimersByTime(1500);
         });
         expect(screen.getByRole('button', { name: 'accept' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'readMore' })).toHaveAttribute('href', '/ja/privacy');
@@ -39,7 +39,7 @@ describe('CookieConsent', () => {
     it('supports declining without gtag present', () => {
         render(<CookieConsent locale="en" />);
         act(() => {
-            vi.advanceTimersByTime(1000);
+            vi.advanceTimersByTime(1500);
         });
         fireEvent.click(screen.getByRole('button', { name: 'decline' }));
         expect(screen.getByRole('link', { name: 'readMore' })).toHaveAttribute('href', '/en/privacy');

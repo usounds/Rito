@@ -119,7 +119,7 @@ describe('MyBookmark', () => {
     });
 
     it('filters by tag and search query and toggles grid/list view', () => {
-        const { rerender } = render(<MyBookmark />);
+        const { unmount } = render(<MyBookmark />);
         expect(screen.getAllByTestId('grid-item')).toHaveLength(2);
 
         fireEvent.click(screen.getByRole('button', { name: 'Tag:tech' }));
@@ -132,9 +132,10 @@ describe('MyBookmark', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'List view' }));
         expect(setViewModeMock).toHaveBeenCalledWith('list');
+        unmount();
 
         mockViewMode = 'list';
-        rerender(<MyBookmark />);
+        render(<MyBookmark />);
         fireEvent.change(screen.getByLabelText(messages.mybookmark.field.search.title), { target: { value: 'とても良い' } });
         expect(screen.getByTestId('list-item')).toHaveTextContent('React入門');
     });

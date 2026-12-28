@@ -18,7 +18,7 @@ export async function LatestBookmark({ params, searchParams }: PageProps) {
   const locale = params.locale;
   const query = searchParams ?? {};
 
-  const page = query.page ? parseInt(query.page) : 1;
+  const page = query.page ? Number.parseInt(query.page) : 1;
   const bookmarkQuery = {
     ...query,
     page,

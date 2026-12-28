@@ -59,7 +59,7 @@ export function normalizeComment(text: string): string {
         // 半角スペース + 全角スペースを 1 つに
         .replace(/[ 　]+/g, ' ')
         // 行頭・行末のスペースだけ除去（改行は残る）
-        .replace(/^[ 　]+|[ 　]+$/gm, '');
+        .replace(/^ | $/gm, '');
 
     return result;
 }

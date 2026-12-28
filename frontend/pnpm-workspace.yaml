@@ -12,7 +12,7 @@ minimumReleaseAge: 1440
 
 minimumReleaseAgeExclude:
   - '@atcute/bluesky@4.0.6'
-  - '@atpassport/client@0.2.1'
+  - '@atpassport/client@1.0.1'
 
 overrides:
   "effect@<3.22.1": "^3.22.1"

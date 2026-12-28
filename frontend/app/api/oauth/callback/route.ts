@@ -3,6 +3,7 @@ import { getOAuthClient } from '@/logic/HandleOauthClientNode'
 import { models } from '@/logic/HandlePrismaClient'
 import { Agent } from "@atproto/api";
 import { signDid } from '@/logic/signedDid';
+import { oauthReturnUrl } from "@/logic/oauthReturnUrl";
 
 export async function GET(req: NextRequest) {
   const url = new URL(req.url);
@@ -36,7 +37,7 @@ export async function GET(req: NextRequest) {
     // もし redirectTo が必要ならクッキーから取得してリダイレクト
     const redirectTo = req.cookies.get("REDIRECT_TO")?.value || "/";
 
-    const response = NextResponse.redirect(new URL(redirectTo, req.url));
+    const response = NextResponse.redirect(oauthReturnUrl(redirectTo));
 
     response.cookies.set("USER_DID", signDid(session.did), {
       httpOnly: true,
@@ -53,7 +54,7 @@ export async function GET(req: NextRequest) {
 
     const redirectTo = req.cookies.get("REDIRECT_TO")?.value || "/";
 
-    const response = NextResponse.redirect(new URL(redirectTo, req.url));
+    const response = NextResponse.redirect(oauthReturnUrl(redirectTo));
     return response
   }
 }

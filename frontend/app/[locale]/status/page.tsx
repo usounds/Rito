@@ -1,4 +1,5 @@
 // frontend/app/[locale]/status/page.tsx
+import { getJetstreamStatus } from '@/logic/jetstreamStatus';
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { Stats } from '@/components/stats/Stats';
 import { prisma, models } from '@/logic/HandlePrismaClient';
@@ -65,48 +66,8 @@ export default async function StatusPage({ params }: StatusProps) {
 
     const record = await prisma.jetstreamIndex.current();
 
-    let comment: string;
-    let diffMinutes: number = 0
-
-    if (!record) {
-        comment = t('status.inform.delay');
-    } else {
-        let indexDate: Date;
-        const rawIndex = record.index;
-
-        if (rawIndex.includes(':')) {
-            const timePart = rawIndex.split(':')[1];
-            if (timePart.includes('-') || timePart.includes('T')) {
-                indexDate = new Date(timePart);
-            } else {
-                const timeUs = Number(timePart);
-                indexDate = new Date(timeUs >= 1e14 ? timeUs / 1000 : timeUs);
-            }
-        } else {
-            const indexNum = Number(rawIndex);
-            if (indexNum >= 1e14) {
-                indexDate = new Date(indexNum / 1000);
-            } else {
-                indexDate = new Date();
-            }
-        }
-
-        if (isNaN(indexDate.getTime())) {
-            indexDate = new Date();
-        }
-
-        const now = new Date();
-        const diffMs = Math.max(0, now.getTime() - indexDate.getTime());
-        const fiveMinutes = 5 * 60 * 1000;
-
-        if (diffMs > fiveMinutes) {
-            diffMinutes = Math.floor(diffMs / 60000);
-            comment = t('status.inform.delay');
-        } else {
-            diffMinutes = 0;
-            comment = t('status.inform.fine');
-        }
-    }
+    const { delayed, diffMinutes } = getJetstreamStatus(record?.index);
+    const comment = t(delayed ? 'status.inform.delay' : 'status.inform.fine');
 
     return (
         <Container size="md" mx="auto" >

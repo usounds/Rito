@@ -12,6 +12,7 @@ import { BadgeCheck, BookmarkPlus, Check, Lock, RefreshCw, Sparkles, Tag, X } fr
 import { useLocale, useMessages } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 import { useMyBookmark } from "@/state/MyBookmark";
+import { useSpaceCapability } from "@/logic/privateBookmark/useSpaceCapability";
 import { usePrivateBookmark } from "@/state/PrivateBookmark";
 import { Comment, Bookmark } from "@/type/ApiTypes";
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -134,20 +135,7 @@ export default function RegistBookmarkPage() {
         [myBookmark]
     );
     const tagRanking = useMyBookmark(state => state.tagRanking);
-    const capabilityStatus = usePrivateBookmark(state => state.capabilityStatus);
-    const setCapabilityStatus = usePrivateBookmark(state => state.setCapabilityStatus);
-
-    useEffect(() => {
-        if (activeDid && capabilityStatus === 'idle') {
-            import('@/logic/privateBookmark/pdsClient').then(({ checkSpaceCapability }) => {
-                checkSpaceCapability(activeDid).then(res => {
-                    setCapabilityStatus(res.status, res.message);
-                }).catch(() => {
-                    setCapabilityStatus('unsupported');
-                });
-            });
-        }
-    }, [activeDid, capabilityStatus, setCapabilityStatus]);
+    const capabilityStatus = useSpaceCapability(activeDid);
 
     useEffect(() => {
         if (targetUrl || targetTitle || !aturi) {
@@ -286,7 +274,7 @@ export default function RegistBookmarkPage() {
             }
         };
 
-        fetchBookmark();
+        void fetchBookmark();
 
     }, [locale, aturi, isPrivateTarget, activeDid, isSpaceLink, targetUrl, targetTitle]);
 

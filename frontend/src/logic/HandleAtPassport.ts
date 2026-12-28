@@ -20,11 +20,9 @@ export function getAtPassport(options?: {
 
   return new AtPassport({
     baseUrl,
-    callbackUrl: `${origin}/api/atpassport/callback`,
+    callbackUrl: `${new URL(origin).origin}/api/atpassport/callback`,
     lang,
     fedcm: true,
-    requiredParams: {
-      returnTo: 'string'
-    }
+    requiredParams: ['returnTo']
   });
 }

@@ -184,7 +184,7 @@ export const ShareOnBluesky: React.FC<ShareOnBlueskyProps> = ({ subject, title, 
             } else {
                 notifications.show({
                     title: 'Error',
-                    message: messages.share.error.error,
+                    message: messages.share.inform.error,
                     color: 'red',
                     icon: <X />
                 });
@@ -192,7 +192,7 @@ export const ShareOnBluesky: React.FC<ShareOnBlueskyProps> = ({ subject, title, 
         } catch {
             notifications.show({
                 title: 'Error',
-                message: messages.share.error.error,
+                message: messages.share.inform.error,
                 color: 'red',
                 icon: <X />
             });

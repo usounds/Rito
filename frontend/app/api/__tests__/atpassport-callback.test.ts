@@ -1,89 +1,66 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { GET } from '@app/api/atpassport/callback/route';
 
-const { authorize, parseCallback } = vi.hoisted(() => ({
-  authorize: vi.fn(),
-  parseCallback: vi.fn(),
-}));
-
-vi.mock('@/logic/HandleAtPassport', () => ({
-  getAtPassport: () => ({ parseCallback }),
-}));
-
+const authorize = vi.hoisted(() => vi.fn());
 vi.mock('@/logic/HandleOauthClientNode', () => ({
   getOAuthClient: vi.fn().mockResolvedValue({ authorize }),
 }));
 
-import { GET } from '@app/api/atpassport/callback/route';
+function callback(params = {}, cookie = '__Host-atpstate=expected') {
+  const url = new URL('https://0.0.0.0:3000/api/atpassport/callback');
+  url.search = new URLSearchParams({
+    username: 'USOUNDS.work',
+    did: 'did:plc:abcdefghijklmnopqrstuvwx',
+    pdsurl: 'https://bsky.social',
+    returnTo: '/ja?tab=1',
+    atpstate: 'expected',
+    ...params,
+  }).toString();
+  return GET(new NextRequest(url, { headers: { cookie } }));
+}
 
 describe('API: /api/atpassport/callback', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv('NEXT_PUBLIC_URL', 'https://rito.blue');
-  });
-
-  it('内部ホストで受信しても公開URLへフォールバックする', async () => {
-    parseCallback.mockImplementation(() => {
-      throw new Error('Invalid atpstate');
-    });
-
-    const response = await GET(
-      new NextRequest('https://0.0.0.0:3000/api/atpassport/callback'),
-    );
-
-    expect(response.headers.get('location')).toBe('https://rito.blue/');
-  });
-
-  it('検証済みのreturnToを公開URL上で維持する', async () => {
-    parseCallback.mockReturnValue({
-      handle: '',
-      customParams: { returnTo: 'https://rito.blue/ja' },
-    });
-
-    const response = await GET(
-      new NextRequest('https://0.0.0.0:3000/api/atpassport/callback'),
-    );
-
-    expect(response.headers.get('location')).toBe('https://rito.blue/ja');
-    expect(parseCallback).toHaveBeenCalledWith(
-      'https://rito.blue/api/atpassport/callback',
-      undefined,
-    );
-  });
-
-  it('内部ホストで受信しても公開callback URLとして検証しOAuth認可へ進む', async () => {
-    parseCallback.mockReturnValue({
-      handle: 'usounds.work',
-      customParams: { returnTo: 'https://rito.blue/ja' },
-    });
     authorize.mockResolvedValue(new URL('https://bsky.social/oauth/authorize'));
+  });
+  afterEach(() => { vi.unstubAllEnvs(); });
 
-    const request = new NextRequest(
-      'https://0.0.0.0:3000/api/atpassport/callback?returnTo=https%3A%2F%2Frito.blue%2Fja&atpstate=expected',
-    );
-    request.cookies.set('atpstate', 'expected');
-
-    const response = await GET(request);
-
-    expect(parseCallback).toHaveBeenCalledWith(
-      'https://rito.blue/api/atpassport/callback?returnTo=https%3A%2F%2Frito.blue%2Fja&atpstate=expected',
-      'expected',
-    );
+  it('公開URLで検証し、小文字のハンドルだけをOAuthに渡す', async () => {
+    const response = await callback();
     expect(authorize).toHaveBeenCalledWith('usounds.work');
     expect(response.headers.get('location')).toBe('https://bsky.social/oauth/authorize');
-    expect(response.cookies.get('REDIRECT_TO')?.value).toBe('https://rito.blue/ja');
+    expect(response.cookies.get('REDIRECT_TO')?.value).toBe('https://rito.blue/ja?tab=1');
+    expect(response.headers.get('set-cookie')).toMatch(/__Host-atpstate=;.*Max-Age=0/i);
   });
 
-  it('異なるoriginのreturnToは公開URLへフォールバックする', async () => {
-    parseCallback.mockReturnValue({
-      handle: '',
-      customParams: { returnTo: 'https://example.com/' },
-    });
+  it.each([
+    [{}, ''],
+    [{}, 'atpstate=expected'],
+    [{}, '__Host-atpstate=wrong'],
+    [{ error: 'access_denied' }, '__Host-atpstate=expected'],
+    [{ did: 'invalid' }, '__Host-atpstate=expected'],
+  ] as const)('検証失敗やキャンセルではログインに戻す %j %s', async (params, cookie) => {
+    const response = await callback(params, cookie);
+    expect(authorize).not.toHaveBeenCalled();
+    expect(response.headers.get('location')).toBe('https://rito.blue/?login=atpassport');
+    expect(response.headers.get('set-cookie')).toMatch(/__Host-atpstate=;.*Max-Age=0/i);
+  });
 
-    const response = await GET(
-      new NextRequest('https://0.0.0.0:3000/api/atpassport/callback'),
-    );
+  it.each(['//evil.test', 'https://rito.blue.evil.test/', 'https://evil.test/', 'https://['])(
+    '外部・不正な戻り先を保存しない %s', async (returnTo) => {
+      const response = await callback({ returnTo });
+      expect(response.cookies.get('REDIRECT_TO')?.value).toBe('https://rito.blue/');
+    },
+  );
 
-    expect(response.headers.get('location')).toBe('https://rito.blue/');
+  it('HTTP localhostでは通常のcookieを読み取り削除する', async () => {
+    vi.stubEnv('NEXT_PUBLIC_URL', 'http://localhost:4600');
+    const response = await callback({}, 'atpstate=expected');
+    expect(authorize).toHaveBeenCalledWith('usounds.work');
+    expect(response.headers.get('set-cookie')).toMatch(/atpstate=;.*Max-Age=0/i);
+    expect(response.headers.get('set-cookie')).not.toMatch(/Secure|__Host-/i);
   });
 });

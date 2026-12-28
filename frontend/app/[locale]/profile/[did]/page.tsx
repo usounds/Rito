@@ -32,7 +32,7 @@ const ProfileBookmarks = async ({ params, searchParams }: ProfileBookmarkProps) 
   const query = (await searchParams) ?? {};
 
   const page = query.page
-    ? parseInt(Array.isArray(query.page) ? query.page[0] : query.page, 10)
+    ? Number.parseInt(Array.isArray(query.page) ? query.page[0] : query.page, 10)
     : 1;
 
   const decodedDid = decodeURIComponent(did);

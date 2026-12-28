@@ -60,9 +60,11 @@ describe('Authentication with FedCM support', () => {
       ...originalLocation,
       href: 'https://rito.blue/ja',
       origin: 'https://rito.blue',
+      protocol: 'https:',
       assign: vi.fn(),
     } as any;
 
+    vi.stubGlobal('location', window.location);
     global.fetch = vi.fn().mockImplementation((url: string) => {
       if (url === '/api/csrf') {
         return Promise.resolve({
@@ -81,6 +83,7 @@ describe('Authentication with FedCM support', () => {
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     (window as any).location = originalLocation;
   });
 
@@ -163,7 +166,7 @@ describe('Authentication with FedCM support', () => {
       expect(mockGenerateAuthUrl).toHaveBeenCalledWith({
         returnTo: 'https://rito.blue/ja',
       });
-      expect(document.cookie).toContain('atpstate=atpstate-mock-uuid');
+      expect(document.cookie).toContain('__Host-atpstate=atpstate-mock-uuid');
       expect(window.location.href).toBe('https://atpassport.net/ja/authentication?mock=1');
     });
   });

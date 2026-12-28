@@ -35,7 +35,7 @@ export function BlueskyTabLabel({ subjectUrl }: BlueskyTabLabelProps) {
                 setCount(0);
             }
         }
-        fetchCount();
+        void fetchCount();
     }, [subjectUrl]);
 
     return (

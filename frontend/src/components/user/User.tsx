@@ -33,7 +33,7 @@ export default function User({ did }: UserProps) {
             }
         };
 
-        fetchProfile();
+        void fetchProfile();
     }, [did, publicAgent]);
 
 

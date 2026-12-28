@@ -1,6 +1,7 @@
 "use client";
 import { Authentication } from "@/components/Authentication";
 import { resolveHandleViaDoH, resolveHandleViaHttp } from '@/logic/HandleDidredolver';
+import { useBookmarkPolling } from '@/logic/useBookmarkPolling';
 import { useMyBookmark } from "@/state/MyBookmark";
 import { useXrpcAgentStore } from "@/state/XrpcAgent";
 import { Bookmark, TagRanking } from '@/type/ApiTypes';
@@ -22,7 +23,9 @@ type LoginButtonOrUserProps = {
 const bookmarkDelayNotificationId = 'bookmark-delay';
 
 export function LoginButtonOrUser({ closeDrawer }: LoginButtonOrUserProps) {
-    const [loginOpened, setLoginOpened] = useState(false);
+    const [loginOpened, setLoginOpened] = useState(() =>
+        typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('login') === 'atpassport'
+    );
     const activeDid = useXrpcAgentStore(state => state.activeDid);
     const isLoginProcess = useXrpcAgentStore(state => state.isLoginProcess);
     const setIsLoginProcess = useXrpcAgentStore(state => state.setIsLoginProcess);
@@ -104,6 +107,11 @@ export function LoginButtonOrUser({ closeDrawer }: LoginButtonOrUserProps) {
     useEffect(() => {
         if (didResetRef.current) return;
         didResetRef.current = true;
+        const url = new URL(window.location.href);
+        if (url.searchParams.get('login') === 'atpassport') {
+            url.searchParams.delete('login');
+            window.history.replaceState(window.history.state, '', url);
+        }
         // マウント時に状態をリセット (ブラウザバック対策)
         notifications.clean();
         if (loader) {
@@ -119,7 +127,7 @@ export function LoginButtonOrUser({ closeDrawer }: LoginButtonOrUserProps) {
         if (duplicate.current) return;
         duplicate.current = true;
 
-        (async () => {
+        void (async () => {
             try {
                 setIsLoginProcess(true);
                 if (tagRanking.length === 0) {
@@ -288,24 +296,7 @@ export function LoginButtonOrUser({ closeDrawer }: LoginButtonOrUserProps) {
         })();
     }, [handle, activeDid, isLoginProcess, setIsLoginProcess, setTagRanking, setUserProf, setActiveDid, setMyBookmark, tagRanking.length, messages, loader]);
 
-    useEffect(() => {
-        if (!activeDid) return;
-
-        const fetchBookmarks = async () => {
-            const res = await fetch(
-                `/xrpc/blue.rito.feed.getActorBookmarks?actor=${encodeURIComponent(activeDid)}`
-            );
-            if (!res.ok) return;
-
-            const data: Bookmark[] = await res.json();
-            setMyBookmark(data);
-        };
-
-        fetchBookmarks();
-        const id = setInterval(fetchBookmarks, 10_000);
-
-        return () => clearInterval(id);
-    }, [activeDid, setMyBookmark]);
+    useBookmarkPolling(activeDid);
 
     useEffect(() => {
         if (!isNeedReload || !activeDid) return;

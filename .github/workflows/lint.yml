@@ -45,6 +45,14 @@ jobs:
         working-directory: frontend
         run: pnpm install --frozen-lockfile
 
+      - name: Generate Prisma contract
+        working-directory: frontend
+        run: pnpm run prisma:generate
+
       - name: Run lint
         working-directory: frontend
         run: pnpm run lint
+
+      - name: Typecheck frontend
+        working-directory: frontend
+        run: pnpm exec tsc --noEmit

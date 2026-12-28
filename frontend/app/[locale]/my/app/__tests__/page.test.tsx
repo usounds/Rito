@@ -32,7 +32,7 @@ describe('my apps page', () => {
         } }));
         render(<MyAppsPage />);
         expect(await screen.findByRole('link', { name: 'Example app' })).toHaveAttribute('href', 'https://example.com/app');
-        expect(screen.getByRole('link', { name: 'com.example.other' })).toHaveAttribute('href', 'https://example.com');
+        expect(screen.getByRole('link', { name: 'com.example.other' })).toHaveAttribute('href', 'https://example.com/');
     });
 
     it.each([200, 401, 403])('shows an empty collection for status %s', async status => {

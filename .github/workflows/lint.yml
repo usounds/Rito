@@ -48,3 +48,7 @@ jobs:
       - name: Run lint
         working-directory: frontend
         run: pnpm run lint
+
+      - name: Typecheck frontend
+        working-directory: frontend
+        run: pnpm exec tsc --noEmit

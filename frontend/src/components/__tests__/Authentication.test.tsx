@@ -409,7 +409,7 @@ describe('Authentication with FedCM support', () => {
 
   it('localhostでの@passportフォールバックではnon-secureのatpstate Cookieを設定しリダイレクトする', async () => {
     const user = userEvent.setup();
-    window.location = {
+    (window as any).location = {
       ...originalLocation,
       href: 'http://localhost:4600/ja',
       origin: 'http://localhost:4600',
@@ -418,7 +418,7 @@ describe('Authentication with FedCM support', () => {
       assign: vi.fn((next: string) => {
         window.location.href = next;
       }),
-    } as Location & { assign: ReturnType<typeof vi.fn> };
+    } as unknown as Location;
     vi.stubGlobal('location', window.location);
 
     mockGenerateAuthUrl.mockReturnValueOnce({

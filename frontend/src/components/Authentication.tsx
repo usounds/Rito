@@ -53,10 +53,10 @@ function redirectTo(url: string) {
   ) {
     throw new Error('Unsafe redirect URL');
   }
-  window.location.href = parsed.href;
+  window.location.assign(parsed.href);
 }
 
-export function Authentication({ lang = 'ja' }: { lang?: string }) {
+export function Authentication({ lang = 'ja' }: Readonly<{ lang?: string }>) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isBlueskyLoading, setIsBlueskyLoading] = useState<boolean>(false);
   const [isAtPassportLoading, setIsAtPassportLoading] = useState<boolean>(false);
@@ -131,8 +131,8 @@ export function Authentication({ lang = 'ja' }: { lang?: string }) {
           try {
             // DoH 解決
             await resolveHandleViaDoH(values.handle);
-          } catch (e2) {
-            console.error('DoH resolve failed:', e2);
+          } catch (error_) {
+            console.error('DoH resolve failed:', error_);
             // 両方ダメなら通知出して終了
             notifications.update({
               id: 'login-process',
@@ -314,7 +314,7 @@ export function Authentication({ lang = 'ja' }: { lang?: string }) {
   );
 
 
-  const handleInput = async (event: React.FormEvent<HTMLInputElement>) => {
+  const handleInput = async (event: React.InputEvent<HTMLInputElement>) => {
     const val = event.currentTarget.value;
     if (!val) {
       setSuggestions([]);

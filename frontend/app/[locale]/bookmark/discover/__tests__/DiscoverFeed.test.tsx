@@ -35,7 +35,7 @@ import DiscoverFeed from '../DiscoverFeed';
 
 const makeBookmark = (overrides: Partial<Bookmark> = {}): Bookmark => ({
     uri: 'at://did:plc:1/blue.rito.feed.bookmark/1',
-    did: 'did:plc:1',
+    category: 'tech',
     handle: 'alice.bsky.social',
     subject: 'https://example.com/article/',
     tags: ['tech'],

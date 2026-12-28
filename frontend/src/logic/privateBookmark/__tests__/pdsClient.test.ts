@@ -137,23 +137,71 @@ describe('private bookmark record operations', () => {
   });
   it('validates authorization redirect URLs before navigating', async () => {
     const originalWindow = globalThis.window;
-    const mockLocation = { href: 'https://rito.blue/ja/my/bookmark', origin: 'https://rito.blue' };
+    const mockLocation = {
+      href: 'https://rito.blue/ja/my/bookmark',
+      origin: 'https://rito.blue',
+      assign: vi.fn((next: string) => {
+        mockLocation.href = next;
+      }),
+    };
     vi.stubGlobal('window', { location: mockLocation });
     try {
+      fetchMock.mockResolvedValueOnce(respond({ csrfToken: 'token' })).mockResolvedValueOnce(respond({ url: 123 }));
+      await expect(requestPrivateAuthorization('/ja/my/bookmark')).rejects.toThrow(new TypeError('Invalid authorization URL'));
+      expect(mockLocation.assign).not.toHaveBeenCalled();
+
       fetchMock.mockResolvedValueOnce(respond({ csrfToken: 'token' })).mockResolvedValueOnce(respond({ url: 'javascript:alert(1)' }));
       await expect(requestPrivateAuthorization('/ja/my/bookmark')).rejects.toThrow('Unsafe redirect URL');
+      expect(mockLocation.assign).not.toHaveBeenCalled();
       expect(mockLocation.href).toBe('https://rito.blue/ja/my/bookmark');
 
       fetchMock.mockResolvedValueOnce(respond({ csrfToken: 'token' })).mockResolvedValueOnce(respond({ url: 'http://evil.example/oauth' }));
       await expect(requestPrivateAuthorization('/ja/my/bookmark')).rejects.toThrow('Unsafe redirect URL');
+      expect(mockLocation.assign).not.toHaveBeenCalled();
       expect(mockLocation.href).toBe('https://rito.blue/ja/my/bookmark');
 
       fetchMock.mockResolvedValueOnce(respond({ csrfToken: 'token' })).mockResolvedValueOnce(respond({ url: 'https://pds.example/oauth/authorize' }));
       await expect(requestPrivateAuthorization('/ja/my/bookmark')).resolves.toBeUndefined();
+      expect(mockLocation.assign).toHaveBeenCalledWith('https://pds.example/oauth/authorize');
       expect(mockLocation.href).toBe('https://pds.example/oauth/authorize');
+
+      fetchMock.mockResolvedValueOnce(respond({ csrfToken: 'token' })).mockResolvedValueOnce(respond({ url: 'http://localhost:3000/oauth' }));
+      await expect(requestPrivateAuthorization('/ja/my/bookmark')).resolves.toBeUndefined();
+      expect(mockLocation.assign).toHaveBeenCalledWith('http://localhost:3000/oauth');
+
+      fetchMock.mockResolvedValueOnce(respond({ csrfToken: 'token' })).mockResolvedValueOnce(respond({ url: 'http://127.0.0.1:3000/oauth' }));
+      await expect(requestPrivateAuthorization('/ja/my/bookmark')).resolves.toBeUndefined();
+      expect(mockLocation.assign).toHaveBeenCalledWith('http://127.0.0.1:3000/oauth');
+
+      mockLocation.assign.mockClear();
+      fetchMock.mockResolvedValueOnce(respond({ csrfToken: 'token' })).mockResolvedValueOnce(respond({ url: 'https://user:pass@pds.example/oauth' }));
+      await expect(requestPrivateAuthorization('/ja/my/bookmark')).rejects.toThrow('Unsafe redirect URL');
+      expect(mockLocation.assign).not.toHaveBeenCalled();
+
+      fetchMock.mockResolvedValueOnce(respond({ csrfToken: 'token' })).mockResolvedValueOnce(respond({ url: 'https://user@pds.example/oauth' }));
+      await expect(requestPrivateAuthorization('/ja/my/bookmark')).rejects.toThrow('Unsafe redirect URL');
+      expect(mockLocation.assign).not.toHaveBeenCalled();
     } finally {
       vi.stubGlobal('window', originalWindow);
     }
+  });
+
+  it('falls back to HTTP status when authorization error payload is empty', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ csrfToken: 'token' })).mockResolvedValueOnce(respond({}, 502));
+    await expect(requestPrivateAuthorization('/ja/my/bookmark')).rejects.toThrow('HTTP 502');
+  });
+
+  it.each([
+    { name: 'list', run: () => listPrivateBookmarks(did), fallback: 'Failed to list records', write: false },
+    { name: 'get', run: () => getPrivateBookmarkRecord(did, 'key'), fallback: 'Network error fetching record', write: false },
+    { name: 'create', run: () => createPrivateBookmarkRecord(did, record, 'key'), fallback: 'Network error creating private bookmark', write: true },
+    { name: 'delete', run: () => deletePrivateBookmarkRecord(did, 'key'), fallback: 'Network error deleting record', write: true },
+    { name: 'initialize space', run: () => initializeSpace(did), fallback: 'Network error initializing space', write: true },
+    { name: 'delete space', run: () => deletePrivateBookmarkSpace(did), fallback: 'Network error deleting space', write: true },
+  ])('uses fallback message on non-Error rejection for $name', async ({ run, fallback, write }) => {
+    if (write) fetchMock.mockResolvedValueOnce(respond({ csrfToken: 'token' }));
+    fetchMock.mockRejectedValueOnce('raw-network-failure');
+    expect(await run()).toEqual(expect.objectContaining({ error: fallback }));
   });
 });
 
@@ -254,5 +302,101 @@ describe('spaces alpha compatibility', () => {
   it('reports an offline PDS as an error', async () => {
     fetchMock.mockRejectedValueOnce(new Error('offline'));
     expect((await checkSpaceCapability(did)).status).toBe('error');
+  });
+
+  it('handles non-string or missing error and message fields from PDS responses', async () => {
+    fetchMock.mockResolvedValueOnce(respond({}, 401));
+    expect(await checkSpaceCapability(did)).toEqual({
+      status: 'needs_auth',
+      spaceUri: uri,
+      message: 'PDS returned 401',
+    });
+
+    fetchMock.mockResolvedValueOnce(respond({ message: 'Not implemented by PDS' }, 501));
+    expect(await checkSpaceCapability(did)).toEqual({
+      status: 'unsupported',
+      spaceUri: uri,
+      message: 'Not implemented by PDS',
+    });
+
+    fetchMock.mockResolvedValueOnce(respond({ error: 'SomeError', message: 123 }, 400));
+    expect(await checkSpaceCapability(did)).toEqual({
+      status: 'error',
+      spaceUri: uri,
+      message: 'PDS returned SomeError',
+    });
+  });
+
+  it('rejects a mismatched space URI from getSpace', async () => {
+    fetchMock.mockResolvedValueOnce(respond({
+      space: 'at:space/did:plc:other/blue.rito.space.bookmark/self',
+      policy: { $type: 'com.atproto.personalspace.policy' },
+    }));
+    expect(await checkSpaceCapability(did)).toEqual({
+      status: 'error',
+      spaceUri: uri,
+      message: 'Private bookmark access policy could not be verified',
+    });
+  });
+
+  it('propagates HTTP errors from listMembers', async () => {
+    fetchMock
+      .mockResolvedValueOnce(respond(configuration))
+      .mockResolvedValueOnce(respond({ message: 'Member lookup failed' }, 500));
+    expect(await checkSpaceCapability(did)).toEqual({
+      status: 'error',
+      spaceUri: uri,
+      message: 'Member lookup failed',
+    });
+  });
+
+  it.each([
+    { label: 'non-array members', payload: { members: null } },
+    { label: 'null member entry', payload: { members: [null] } },
+    { label: 'non-boolean read flag', payload: { members: [{ did, read: 'true', write: true }] } },
+    { label: 'non-boolean write flag', payload: { members: [{ did, read: true, write: null }] } },
+  ])('rejects invalid member payloads: $label', async ({ payload }) => {
+    fetchMock
+      .mockResolvedValueOnce(respond(configuration))
+      .mockResolvedValueOnce(respond(payload));
+    expect(await checkSpaceCapability(did)).toEqual({
+      status: 'error',
+      spaceUri: uri,
+      message: 'Private bookmark members could not be verified',
+    });
+  });
+
+  it('rejects non-string member pagination cursor', async () => {
+    fetchMock
+      .mockResolvedValueOnce(respond(configuration))
+      .mockResolvedValueOnce(respond({ members: [{ did, read: true, write: true }], cursor: 42 }));
+    expect(await checkSpaceCapability(did)).toEqual({
+      status: 'error',
+      spaceUri: uri,
+      message: 'Invalid member pagination',
+    });
+  });
+
+  it('rejects duplicate cyclic member pagination cursor', async () => {
+    fetchMock
+      .mockResolvedValueOnce(respond(configuration))
+      .mockResolvedValueOnce(respond({ members: [{ did, read: true, write: true }], cursor: 'loop' }))
+      .mockResolvedValueOnce(respond({ members: [{ did, read: true, write: true }], cursor: 'loop' }));
+    expect(await checkSpaceCapability(did)).toEqual({
+      status: 'error',
+      spaceUri: uri,
+      message: 'Invalid member pagination',
+    });
+  });
+
+  it('propagates listRecords failure after getSpace succeeds', async () => {
+    fetchMock
+      .mockResolvedValueOnce(respond({ space: uri, policy: { $type: 'com.atproto.personalspace.policy' } }))
+      .mockResolvedValueOnce(respond({ error: 'ScopeMissingError', message: 'Missing scope' }, 403));
+    expect(await checkSpaceCapability(did)).toEqual({
+      status: 'needs_auth',
+      spaceUri: uri,
+      message: 'Missing scope',
+    });
   });
 });

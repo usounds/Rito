@@ -12,58 +12,99 @@ export function getRecordUri(did: string, rkey: string): string {
   return `at:space/${did}/${SPACE_TYPE}/${SPACE_KEY}/${did}/${COLLECTION}/${rkey}`;
 }
 
+const ACCOUNT_ERROR_CODES = new Set(['RepoTakendown', 'RepoDeactivated', 'AccountTakedown', 'AccountDeactivated']);
+const NEEDS_SPACE_ERROR_CODES = new Set(['SpaceNotFound', 'SpaceDeleted']);
+const NEEDS_AUTH_ERROR_CODES = new Set(['ScopeMissingError', 'AuthRequired', 'ExpiredToken']);
+const UNSUPPORTED_ERROR_CODES = new Set(['MethodNotImplemented', 'MethodNotFound', 'XRPCNotSupported', 'PdsNotSupported']);
+
+function classifySpaceError(httpStatus: number, error: unknown): SpaceCapabilityResult['status'] {
+  const code = typeof error === 'string' ? error : '';
+  if (ACCOUNT_ERROR_CODES.has(code)) return 'error';
+  if (NEEDS_SPACE_ERROR_CODES.has(code)) return 'needs_space';
+  if (httpStatus === 401 || httpStatus === 403 || NEEDS_AUTH_ERROR_CODES.has(code)) return 'needs_auth';
+  if (httpStatus === 404 || httpStatus === 501 || UNSUPPORTED_ERROR_CODES.has(code)) return 'unsupported';
+  return 'error';
+}
+
+async function fetchSpaceEndpoint(
+  path: string,
+  spaceUri: string,
+): Promise<{ failure: SpaceCapabilityResult | null; data: Record<string, unknown> }> {
+  const res = await fetch(path, { cache: 'no-store', headers: { 'Cache-Control': 'no-store' } });
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) {
+    const status = classifySpaceError(res.status, data.error);
+    const errorCode = typeof data.error === 'string' && data.error ? data.error : res.status;
+    const message = typeof data.message === 'string' && data.message
+      ? data.message
+      : `PDS returned ${errorCode}`;
+    return { failure: { status, spaceUri, message }, data };
+  }
+  return { failure: null, data };
+}
+
+function isSelfOnlyMemberPolicy(policy: Record<string, unknown> | undefined): boolean {
+  if (policy?.$type !== 'com.atproto.memberspace.policy') return false;
+  const flags = [policy.publicRead, policy.publicWrite, policy.publishPolicy, policy.publishMembers];
+  return flags.every((flag) => flag === undefined || flag === false) && policy.allowedApps === undefined;
+}
+
+function isValidSelfMember(member: unknown, did: string): boolean {
+  if (!member || typeof member !== 'object') return false;
+  const candidate = member as { did?: unknown; read?: unknown; write?: unknown };
+  return candidate.did === did && typeof candidate.read === 'boolean' && typeof candidate.write === 'boolean';
+}
+
+function hasOnlySelfMembers(members: unknown, did: string): boolean {
+  return Array.isArray(members) && members.every((member) => isValidSelfMember(member, did));
+}
+
+async function verifySelfOnlyMembers(spaceUri: string, did: string): Promise<SpaceCapabilityResult | null> {
+  let cursor: string | undefined;
+  const seen = new Set<string>();
+  while (true) {
+    const params = new URLSearchParams({ space: spaceUri, limit: '100' });
+    if (cursor) params.set('cursor', cursor);
+    const page = await fetchSpaceEndpoint(`/xrpc/com.atproto.memberspace.listMembers?${params}`, spaceUri);
+    if (page.failure) return page.failure;
+    if (!hasOnlySelfMembers(page.data.members, did)) {
+      return { status: 'error', spaceUri, message: 'Private bookmark members could not be verified' };
+    }
+    const nextCursor = page.data.cursor;
+    if (!nextCursor) return null;
+    if (typeof nextCursor !== 'string' || seen.has(nextCursor)) {
+      return { status: 'error', spaceUri, message: 'Invalid member pagination' };
+    }
+    seen.add(nextCursor);
+    cursor = nextCursor;
+  }
+}
+
 /**
  * Check if the user's PDS supports com.atproto.space.* and if the bookmark space exists.
  */
 export async function checkSpaceCapability(did: string): Promise<SpaceCapabilityResult> {
   const spaceUri = getSpaceUri(did);
   try {
-    const check = async (path: string) => {
-      const res = await fetch(path, { cache: 'no-store', headers: { 'Cache-Control': 'no-store' } });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        const error = data.error;
-        let status: SpaceCapabilityResult['status'] = 'error';
-        if (error === 'RepoTakendown' || error === 'RepoDeactivated' || error === 'AccountTakedown' || error === 'AccountDeactivated') status = 'error';
-        else if (error === 'SpaceNotFound' || error === 'SpaceDeleted') status = 'needs_space';
-        else if (res.status === 401 || res.status === 403 || error === 'ScopeMissingError' || error === 'AuthRequired' || error === 'ExpiredToken') status = 'needs_auth';
-        else if (res.status === 404 || res.status === 501 || error === 'MethodNotImplemented' || error === 'MethodNotFound' || error === 'XRPCNotSupported' || error === 'PdsNotSupported') status = 'unsupported';
-        return { failure: { status, spaceUri, message: data.message || `PDS returned ${error || res.status}` }, data };
-      }
-      return { failure: null, data };
-    };
-    const space = await check(`/xrpc/com.atproto.space.getSpace?space=${encodeURIComponent(spaceUri)}`);
+    const space = await fetchSpaceEndpoint(`/xrpc/com.atproto.space.getSpace?space=${encodeURIComponent(spaceUri)}`, spaceUri);
     if (space.failure) return space.failure;
-    const policy = space.data.policy;
+
+    const policy = space.data.policy as Record<string, unknown> | undefined;
     const personal = policy?.$type === 'com.atproto.personalspace.policy';
-    const migrated = policy?.$type === 'com.atproto.memberspace.policy' &&
-      [policy.publicRead, policy.publicWrite, policy.publishPolicy, policy.publishMembers]
-        .every((flag) => flag === undefined || flag === false) &&
-      policy.allowedApps === undefined;
+    const migrated = isSelfOnlyMemberPolicy(policy);
     if (space.data.space !== spaceUri || (!personal && !migrated)) {
       return { status: 'error', spaceUri, message: 'Private bookmark access policy could not be verified' };
     }
+
     if (migrated) {
-      // Inspect every member page before enabling the self-only UI.
-      let cursor: string | undefined;
-      const seen = new Set<string>();
-      do {
-        const params = new URLSearchParams({ space: spaceUri, limit: '100' });
-        if (cursor) params.set('cursor', cursor);
-        const page = await check(`/xrpc/com.atproto.memberspace.listMembers?${params}`);
-        if (page.failure) return page.failure;
-        if (!Array.isArray(page.data.members) || page.data.members.some((member: { did?: string; read?: boolean; write?: boolean }) =>
-          member.did !== did || typeof member.read !== 'boolean' || typeof member.write !== 'boolean')) {
-          return { status: 'error', spaceUri, message: 'Private bookmark members could not be verified' };
-        }
-        cursor = page.data.cursor;
-        if (cursor && (typeof cursor !== 'string' || seen.has(cursor))) {
-          return { status: 'error', spaceUri, message: 'Invalid member pagination' };
-        }
-        if (cursor) seen.add(cursor);
-      } while (cursor);
+      const memberFailure = await verifySelfOnlyMembers(spaceUri, did);
+      if (memberFailure) return memberFailure;
     }
-    const records = await check(`/xrpc/com.atproto.space.listRecords?${new URLSearchParams({ space: spaceUri, repo: did, collection: COLLECTION, limit: '1' })}`);
+
+    const records = await fetchSpaceEndpoint(
+      `/xrpc/com.atproto.space.listRecords?${new URLSearchParams({ space: spaceUri, repo: did, collection: COLLECTION, limit: '1' })}`,
+      spaceUri,
+    );
     if (records.failure) return records.failure;
     return { status: 'ready', spaceUri };
   } catch {
@@ -96,7 +137,7 @@ export async function requestPrivateAuthorization(returnTo?: string): Promise<vo
 
   const { url } = await res.json();
   if (typeof url !== 'string') {
-    throw new Error('Invalid authorization URL');
+    throw new TypeError('Invalid authorization URL');
   }
   if (typeof window !== 'undefined') {
     const parsed = new URL(url, window.location.origin);
@@ -110,7 +151,7 @@ export async function requestPrivateAuthorization(returnTo?: string): Promise<vo
     ) {
       throw new Error('Unsafe redirect URL');
     }
-    window.location.href = parsed.href;
+    window.location.assign(parsed.href);
   }
 }
 

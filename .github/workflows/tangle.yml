@@ -1,7 +1,9 @@
 name: Tangle
 
 on:
-  push: {}
+  push:
+    branches-ignore:
+      - 'dependabot/**'
   workflow_dispatch: {}
 
 permissions:

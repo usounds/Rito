@@ -64,7 +64,7 @@ import { MyBookmark } from '../MyBookmark';
 const sampleBookmarks: Bookmark[] = [
     {
         uri: 'at://1',
-        did: 'did:plc:alice',
+        category: null,
         handle: 'alice.bsky.social',
         subject: 'https://example.com/1',
         tags: ['tech', 'news'],
@@ -79,7 +79,7 @@ const sampleBookmarks: Bookmark[] = [
     },
     {
         uri: 'at://2',
-        did: 'did:plc:alice',
+        category: null,
         handle: 'alice.bsky.social',
         subject: 'https://example.com/2',
         tags: ['food'],

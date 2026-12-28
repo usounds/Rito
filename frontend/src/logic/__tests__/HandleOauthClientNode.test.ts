@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type StoreMock = {
-    upsert: ReturnType<typeof vi.fn>;
-    where: ReturnType<typeof vi.fn>;
-    first: ReturnType<typeof vi.fn>;
-    deleteFirst: ReturnType<typeof vi.fn>;
+    upsert: ReturnType<typeof vi.fn<(...args: unknown[]) => unknown>>;
+    where: ReturnType<typeof vi.fn<(...args: unknown[]) => unknown>>;
+    first: ReturnType<typeof vi.fn<(...args: unknown[]) => unknown>>;
+    deleteFirst: ReturnType<typeof vi.fn<(...args: unknown[]) => unknown>>;
 };
 
 const stateStoreDb = vi.hoisted((): StoreMock => ({

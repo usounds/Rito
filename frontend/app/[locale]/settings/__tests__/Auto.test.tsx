@@ -183,4 +183,90 @@ describe('Auto settings', () => {
         render(<Auto />);
         await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('Failed to get service auth', 403));
     });
+
+    it('covers relogin error, preference update errors, space failure paths, and cancel delete', async () => {
+        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+        // relogin failure
+        fetchMock.mockImplementation((input) => {
+            const url = String(input);
+            if (url.includes('/api/oauth/login')) return Promise.resolve(new Response('err', { status: 500 }));
+            return mockStatusFetch(url);
+        });
+        const { unmount } = render(<Auto />);
+        const reloginBtn = await screen.findByRole('button', { name: messages.settings.section.user.relogin });
+        await waitFor(() => expect(reloginBtn).not.toBeDisabled());
+        fireEvent.click(reloginBtn);
+        await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('Relogin failed', expect.any(Error)));
+
+        // changeenableAutoGenerateBookmark + saveModerationSettings errors
+        fetchMock.mockImplementation((input) => {
+            const url = String(input);
+            if (url.includes('putPreference') && url.includes('xrpc')) return Promise.resolve(new Response('err', { status: 500 }));
+            return mockStatusFetch(url);
+        });
+        const autoSwitch = await screen.findByRole('switch', { name: new RegExp(messages.settings.section.enableAutoGenerateBookmark.enable) });
+        await waitFor(() => expect(autoSwitch).not.toBeDisabled());
+        fireEvent.click(autoSwitch);
+        await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('Failed to update preference', 500));
+
+        fireEvent.click(screen.getByRole('button', { name: messages.create.button.regist }));
+        await waitFor(() => expect(notifyUpdateMock).toHaveBeenCalledWith(expect.objectContaining({ color: 'red' })));
+
+        // delete space cancel and failure
+        deleteSpaceMock.mockResolvedValueOnce({ success: false });
+        const leaveBtn = await screen.findByRole('button', {
+            name: messages.settings.section.privateBookmark?.button?.leave || 'プライベートブックマークを退会',
+        });
+        fireEvent.click(leaveBtn);
+        fireEvent.click(await screen.findByRole('button', {
+            name: messages.settings.section.privateBookmark?.deleteModal?.cancel || 'キャンセル',
+        }));
+        fireEvent.click(leaveBtn);
+        fireEvent.click(await screen.findByRole('button', {
+            name: messages.settings.section.privateBookmark?.deleteModal?.confirm || 'Spaceを削除して退会',
+        }));
+        await waitFor(() => expect(notifyShowMock).toHaveBeenCalledWith(expect.objectContaining({ color: 'red' })));
+        unmount();
+
+        // initializeSpace failure + getPreference non-ok
+        checkSpaceMock.mockResolvedValueOnce({ status: 'needs_space' });
+        initSpaceMock.mockResolvedValueOnce({ success: false, error: 'space init failed' });
+        fetchMock.mockImplementation((input) => {
+            const url = String(input);
+            if (url.includes('getPreference') && url.includes('xrpc')) return Promise.resolve(new Response('err', { status: 500 }));
+            if (url.includes('/api/session-info')) return Promise.reject(new Error('session fail'));
+            return mockStatusFetch(url);
+        });
+        render(<Auto />);
+        const enableBtn = await screen.findByRole('button', {
+            name: messages.settings.section.privateBookmark?.button?.enable || '有効化',
+        });
+        fireEvent.click(enableBtn);
+        await waitFor(() => expect(notifyShowMock).toHaveBeenCalledWith(expect.objectContaining({ message: 'space init failed' })));
+        await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('Failed to fetch session info', expect.any(Error)));
+    });
+
+    it('covers fetchStatus exception, toggleLocalCategory, and unsupported space text', async () => {
+        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+        checkSpaceMock.mockResolvedValueOnce({ status: 'unsupported' });
+        fetchMock.mockImplementation((input) => {
+            const url = String(input);
+            if (url.includes('/api/csrf')) return Promise.reject(new Error('csrf boom'));
+            return mockStatusFetch(url);
+        });
+        const { unmount } = render(<Auto />);
+        await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('Error fetching status:', expect.any(Error)));
+        expect(screen.getByText(
+            messages.settings.section.privateBookmark?.descriptionUnsupported || 'あなたのアカウントが属するPDSは、atproto spacesに未対応です。'
+        )).toBeInTheDocument();
+        unmount();
+
+        checkSpaceMock.mockResolvedValueOnce({ status: 'ready' });
+        fetchMock.mockImplementation((input) => mockStatusFetch(String(input)));
+        render(<Auto />);
+        const unblurButtons = await screen.findAllByText(messages.settings.section.unblurModeration.options.unblur);
+        fireEvent.click(unblurButtons[0]!);
+        const blurButtons = await screen.findAllByText(messages.settings.section.unblurModeration.options.blur);
+        fireEvent.click(blurButtons[0]!);
+    });
 });

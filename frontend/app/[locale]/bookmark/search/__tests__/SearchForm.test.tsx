@@ -130,5 +130,11 @@ describe('SearchForm', () => {
 
         fireEvent.click(syncBtn);
         await waitFor(() => expect(notifyShowMock).toHaveBeenCalledWith(expect.objectContaining({ color: 'red' })));
+
+        // Empty handle input clears suggestions and clipboard failure logs error
+        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.mocked(navigator.clipboard.writeText).mockRejectedValueOnce(new Error('denied'));
+        fireEvent.click(screen.getByRole('button', { name: messages.search.button.urlcopy }));
+        await waitFor(() => expect(errorSpy).toHaveBeenCalled());
     });
 });

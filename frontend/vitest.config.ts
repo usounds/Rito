@@ -47,8 +47,8 @@ export default defineConfig({
     },
     resolve: {
         alias: [
-            { find: '@', replacement: resolve(__dirname, './src') },
-            { find: '@app', replacement: resolve(__dirname, './app') },
+            { find: '@', replacement: resolve(import.meta.dirname, './src') },
+            { find: '@app', replacement: resolve(import.meta.dirname, './app') },
         ],
     },
 });

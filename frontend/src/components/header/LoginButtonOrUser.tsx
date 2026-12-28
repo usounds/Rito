@@ -22,7 +22,9 @@ type LoginButtonOrUserProps = {
 const bookmarkDelayNotificationId = 'bookmark-delay';
 
 export function LoginButtonOrUser({ closeDrawer }: LoginButtonOrUserProps) {
-    const [loginOpened, setLoginOpened] = useState(false);
+    const [loginOpened, setLoginOpened] = useState(() =>
+        typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('login') === 'atpassport'
+    );
     const activeDid = useXrpcAgentStore(state => state.activeDid);
     const isLoginProcess = useXrpcAgentStore(state => state.isLoginProcess);
     const setIsLoginProcess = useXrpcAgentStore(state => state.setIsLoginProcess);
@@ -104,6 +106,11 @@ export function LoginButtonOrUser({ closeDrawer }: LoginButtonOrUserProps) {
     useEffect(() => {
         if (didResetRef.current) return;
         didResetRef.current = true;
+        const url = new URL(window.location.href);
+        if (url.searchParams.get('login') === 'atpassport') {
+            url.searchParams.delete('login');
+            window.history.replaceState(window.history.state, '', url);
+        }
         // マウント時に状態をリセット (ブラウザバック対策)
         notifications.clean();
         if (loader) {

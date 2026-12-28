@@ -20,7 +20,8 @@ import { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import Link from 'next/link';
 import { FaBluesky } from "react-icons/fa6";
 import { useTopLoader } from 'nextjs-toploader';
-import { AtPassportIcon, AtPassportUI } from '@atpassport/client';
+import { AtPassportIcon } from '@atpassport/client/ui';
+import { setAtpstateCookie, AtPassportUI } from '@atpassport/client';
 import { getAtPassport } from '@/logic/HandleAtPassport';
 
 const AGREE_TERMS_KEY = 'rito_agree_terms';
@@ -235,13 +236,9 @@ export function Authentication({ lang = 'ja' }: { lang?: string }) {
         // また、戻り先の URL をカスタムパラメータとして渡す
         const { url, atpstate } = atp.generateAuthUrl({ returnTo: window.location.href });
 
-        // CSRF 対策として atpstate をクッキーに保存 (10分間)
-        const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-        const cookieValue = `atpstate=${encodeURIComponent(atpstate)}; path=/; max-age=600; SameSite=Lax${secure}`;
-        document.cookie = cookieValue;
-
-        console.log('AtPassport Cookie saved:', cookieValue);
-        console.log('Current document.cookie:', document.cookie);
+        setAtpstateCookie(atpstate, window.location.protocol === 'http:' && window.location.hostname === 'localhost'
+          ? { name: 'atpstate', secure: false }
+          : undefined);
 
         redirectTo(url);
         // リダイレクトまで待機

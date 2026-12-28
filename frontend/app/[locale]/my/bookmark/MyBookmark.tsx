@@ -1,10 +1,10 @@
 "use client";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { Article } from '@/components/bookmarkcard/Article';
 import { ArticleListItem } from '@/components/bookmarkcard/ArticleListItem';
 import { LoginButtonOrUser } from '@/components/header/LoginButtonOrUser';
 import { useMyBookmark } from "@/state/MyBookmark";
-import { usePrivateBookmark } from "@/state/PrivateBookmark";
+import { useSpaceCapability } from "@/logic/privateBookmark/useSpaceCapability";
 import { useXrpcAgentStore } from "@/state/XrpcAgent";
 import { Box, SimpleGrid, Stack, Text, TextInput, TagsInput, Alert, Group, ActionIcon, Tooltip, SegmentedControl, Center } from '@mantine/core';
 import { useLocale, useMessages } from 'next-intl';
@@ -83,21 +83,7 @@ export function MyBookmark() {
         });
     }, [myBookmark, tags, query]);
 
-    const capabilityStatus = usePrivateBookmark(state => state.capabilityStatus);
-    const setCapabilityStatus = usePrivateBookmark(state => state.setCapabilityStatus);
-
-    useEffect(() => {
-        if (activeDid && capabilityStatus === 'idle') {
-            import('@/logic/privateBookmark/pdsClient')
-                .then(({ checkSpaceCapability }) => checkSpaceCapability(activeDid))
-                .then(res => {
-                    setCapabilityStatus(res.status, res.message);
-                })
-                .catch(() => {
-                    setCapabilityStatus('unsupported');
-                });
-        }
-    }, [activeDid, capabilityStatus, setCapabilityStatus]);
+    const capabilityStatus = useSpaceCapability(activeDid);
 
     return (
         <Stack gap="lg">

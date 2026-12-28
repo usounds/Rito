@@ -1,4 +1,5 @@
 // app/api/status/route.ts
+import { getJetstreamStatus } from '@/logic/jetstreamStatus';
 import { prisma } from '@/logic/HandlePrismaClient';
 import { NextResponse } from 'next/server';
 
@@ -6,48 +7,8 @@ export async function GET() {
   try {
     const record = await prisma.jetstreamIndex.current();
 
-    let comment: string;
-    let diffMinutes = 0;
-
-    if (!record) {
-      comment = 'Currently, Rito is experiencing delays.'; // t('status.inform.delay') の代わり
-    } else {
-      let indexDate: Date;
-      const rawIndex = record.index;
-
-      if (rawIndex.includes(':')) {
-        const timePart = rawIndex.split(':')[1];
-        if (timePart.includes('-') || timePart.includes('T')) {
-          indexDate = new Date(timePart);
-        } else {
-          const timeUs = Number(timePart);
-          indexDate = new Date(timeUs >= 1e14 ? timeUs / 1000 : timeUs);
-        }
-      } else {
-        const indexNum = Number(rawIndex);
-        if (indexNum >= 1e14) {
-          indexDate = new Date(indexNum / 1000);
-        } else {
-          indexDate = new Date();
-        }
-      }
-
-      if (Number.isNaN(indexDate.getTime())) {
-        indexDate = new Date();
-      }
-
-      const now = new Date();
-      const diffMs = Math.max(0, now.getTime() - indexDate.getTime());
-      const fiveMinutes = 5 * 60 * 1000;
-
-      if (diffMs > fiveMinutes) {
-        diffMinutes = Math.floor(diffMs / 60000);
-        comment = 'Currently, Rito is experiencing delays.'; // t('status.inform.delay')
-      } else {
-        diffMinutes = 0;
-        comment = 'System is operating normally.'; // t('status.inform.fine')
-      }
-    }
+    const { delayed, diffMinutes } = getJetstreamStatus(record?.index);
+    const comment = delayed ? 'Currently, Rito is experiencing delays.' : 'System is operating normally.';
 
     return NextResponse.json({
       comment,

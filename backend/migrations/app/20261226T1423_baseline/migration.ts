@@ -358,4 +358,4 @@ export default class M extends Migration<never, End> {
   }
 }
 
-MigrationCLI.run(import.meta.url, M);
+void MigrationCLI.run(import.meta.url, M);

@@ -1,37 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifySignedDid, getOAuthClient } from "@/logic/HandleOauthClientNode";
+import { aggregateNsids } from "@/logic/HandleNsidAggregation";
 import { Agent } from "@atproto/api";
-import publicSuffixList from '@/data/publicSuffixList.json';
-
-function aggregateNsids(nsids: string[]): string[] {
-    const aggregated = new Set<string>();
-    const psl = publicSuffixList as string[];
-
-    for (const nsid of nsids) {
-        const segments = nsid.split('.');
-        if (segments.length < 2) {
-            aggregated.add(nsid);
-            continue;
-        }
-
-        let suffixLength = 0;
-        for (let i = 1; i < segments.length; i++) {
-            const currentPrefix = segments.slice(0, i);
-            const domainStyle = [...currentPrefix].reverse().join('.');
-            if (psl.includes(domainStyle)) {
-                suffixLength = i;
-            } else {
-                break;
-            }
-        }
-
-        const aggregateLength = suffixLength > 0 ? suffixLength + 1 : 2;
-        const result = segments.slice(0, Math.min(aggregateLength, segments.length)).join('.');
-        aggregated.add(result);
-    }
-
-    return Array.from(aggregated).sort();
-}
 
 export async function GET(req: NextRequest) {
     const signedDid = req.cookies.get("USER_DID")?.value;

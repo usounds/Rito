@@ -40,7 +40,7 @@ export function aggregateNsids(nsids: string[]): string[] {
         aggregated.add(segments.slice(0, Math.min(aggregateLength, segments.length)).join('.'));
     }
 
-    return Array.from(aggregated).sort();
+    return Array.from(aggregated).sort((a, b) => a.localeCompare(b));
 }
 
 /**

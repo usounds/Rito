@@ -30,6 +30,6 @@ describe('status page', () => {
     ])('displays the shared status for %j', async (record, message) => {
         current.mockResolvedValueOnce(record);
         render(await StatusPage({ params: Promise.resolve({ locale: 'ja' }) }));
-        expect(screen.getByText(new RegExp(`status.field.server: ${message}`))).toBeVisible();
+        expect(screen.getByText(`status.field.server: ${message}`, { exact: false })).toBeVisible();
     });
 });

@@ -30,7 +30,10 @@ vi.mock('@/lib/rito', () => ritoMock);
 
 const popupHtml = readFileSync(resolve(import.meta.dirname, '../index.html'), 'utf-8');
 const bodyMatch = popupHtml.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
-const bodyMarkup = (bodyMatch?.[1] ?? popupHtml).replace(/<script[\s\S]*?<\/script>/gi, '');
+const bodySource = bodyMatch?.[1] ?? popupHtml;
+const parsedBodyDoc = new DOMParser().parseFromString(bodySource, 'text/html');
+parsedBodyDoc.querySelectorAll('script').forEach((script) => script.remove());
+const bodyMarkup = parsedBodyDoc.body.innerHTML;
 
 async function flushPromises() {
     for (let i = 0; i < 6; i++) {

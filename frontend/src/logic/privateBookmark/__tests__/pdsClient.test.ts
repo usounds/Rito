@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { checkSpaceCapability, initializeSpace, deletePrivateBookmarkSpace } from '../pdsClient';
+import { checkSpaceCapability, initializeSpace, deletePrivateBookmarkSpace, listPrivateBookmarks, getPrivateBookmarkRecord, createPrivateBookmarkRecord, deletePrivateBookmarkRecord, getRecordUri, requestPrivateAuthorization } from '../pdsClient';
 
 const fetchMock = vi.fn();
 
@@ -61,6 +61,79 @@ describe('deletePrivateBookmarkSpace', () => {
       success: false,
       error: 'The caller is not the space owner',
     });
+  });
+});
+
+describe('private bookmark record operations', () => {
+  const did = 'did:plc:testuser';
+  const record = { subject: 'https://example.com', comments: [{ lang: 'ja' as const, title: 'Title' }], tags: ['tech'], createdAt: '2025-01-01T00:00:00Z', ogpTitle: 'Title', ogpDescription: 'Description', ogpImage: 'https://example.com/image' };
+  const uri = getRecordUri(did, 'key');
+  const respond = (data: unknown, status = 200) => Response.json(data, { status });
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal('fetch', fetchMock);
+  });
+  afterAll(() => vi.unstubAllGlobals());
+
+  it('lists records with their full metadata and reconstructs missing URIs', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ cursor: 'next', records: [{ uri, cid: 'cid', value: record }, { rkey: 'other' }, {}] }));
+    const result = await listPrivateBookmarks(did, 'previous', 12);
+    expect(result.cursor).toBe('next');
+    expect(result.bookmarks[0]).toEqual({ ...record, uri, rkey: 'key', cid: 'cid' });
+    expect(result.bookmarks[1]).toEqual(expect.objectContaining({ uri: getRecordUri(did, 'other'), tags: [], comments: [], subject: '' }));
+    expect(result.bookmarks[2].rkey).toBe('');
+    expect(fetchMock.mock.calls[0][0]).toContain('cursor=previous');
+    expect(fetchMock.mock.calls[0][0]).toContain('limit=12');
+  });
+  it('handles missing records', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ records: null }));
+    expect(await listPrivateBookmarks(did)).toEqual({ bookmarks: [], cursor: null });
+  });
+  it('gets individual records and fills defaults', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ uri, cid: 'cid', value: record })).mockResolvedValueOnce(respond({}));
+    expect(await getPrivateBookmarkRecord(did, 'key')).toEqual({ bookmark: { ...record, uri, cid: 'cid', rkey: 'key' } });
+    expect((await getPrivateBookmarkRecord(did, 'key')).bookmark).toEqual(expect.objectContaining({ uri, subject: '', comments: [], tags: [] }));
+  });
+  it('creates a record and updates an existing key using the correct endpoints', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ csrfToken: 'token' })).mockResolvedValueOnce(respond({ uri })).mockResolvedValueOnce(respond({})).mockResolvedValueOnce(respond({}));
+    const created = await createPrivateBookmarkRecord(did, record);
+    expect(created).toEqual({ success: true, uri, rkey: expect.any(String) });
+    expect(fetchMock.mock.calls[1][0]).toContain('createRecord');
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).record).toEqual({ $type: 'blue.rito.private.feed.bookmark', ...record });
+    const updated = await createPrivateBookmarkRecord(did, { subject: record.subject, comments: [], tags: [] }, 'key');
+    expect(updated).toEqual({ success: true, uri, rkey: 'key' });
+    expect(fetchMock.mock.calls[3][0]).toContain('putRecord');
+    expect(JSON.parse(fetchMock.mock.calls[3][1].body).record.tags).toBeUndefined();
+  });
+  it('deletes only the current user record', async () => {
+    fetchMock.mockRejectedValueOnce(new Error('csrf unavailable')).mockResolvedValueOnce(respond({}));
+    expect(await deletePrivateBookmarkRecord(did, 'key')).toEqual({ success: true });
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ space: `at:space/${did}/blue.rito.space.bookmark/self`, collection: 'blue.rito.private.feed.bookmark', repo: did, rkey: 'key' });
+  });
+  it.each([
+    { name: 'list', run: () => listPrivateBookmarks(did), fallback: 'Failed to fetch private bookmarks (403)', write: false },
+    { name: 'get', run: () => getPrivateBookmarkRecord(did, 'key'), fallback: 'Failed to fetch record (403)', write: false },
+    { name: 'create', run: () => createPrivateBookmarkRecord(did, record, 'key'), fallback: 'Failed to create private bookmark (403)', write: true },
+    { name: 'delete', run: () => deletePrivateBookmarkRecord(did, 'key'), fallback: 'Failed to delete record (403)', write: true },
+    { name: 'initialize space', run: () => initializeSpace(did), fallback: 'Failed to create space (403)', write: true },
+    { name: 'delete space', run: () => deletePrivateBookmarkSpace(did), fallback: 'Failed to delete space (403)', write: true },
+  ])('reports HTTP and network failures for $name', async ({ run, fallback, write }) => {
+    if (write) fetchMock.mockResolvedValueOnce(respond({ csrfToken: 'token' }));
+    fetchMock.mockResolvedValueOnce(respond({ message: 'Denied' }, 403));
+    expect(await run()).toEqual(expect.objectContaining({ error: 'Denied' }));
+    if (write) fetchMock.mockResolvedValueOnce(respond({ csrfToken: 'token' }));
+    fetchMock.mockResolvedValueOnce(new Response('invalid json', { status: 403 }));
+    expect(await run()).toEqual(expect.objectContaining({ error: fallback }));
+    if (write) fetchMock.mockResolvedValueOnce(respond({ csrfToken: 'token' }));
+    fetchMock.mockRejectedValueOnce(new Error('offline'));
+    expect(await run()).toEqual(expect.objectContaining({ error: 'offline' }));
+  });
+  it('reports authorization failure and preserves the requested return destination', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ csrfToken: 'token' })).mockResolvedValueOnce(respond({ error: 'Denied' }, 403));
+    await expect(requestPrivateAuthorization('/ja/my/bookmark')).rejects.toThrow('Denied');
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ returnTo: '/ja/my/bookmark', csrf: 'token' });
+    fetchMock.mockResolvedValueOnce(respond({ csrfToken: 'token' })).mockResolvedValueOnce(respond({ message: 'Unavailable' }, 500));
+    await expect(requestPrivateAuthorization()).rejects.toThrow('Unavailable');
   });
 });
 

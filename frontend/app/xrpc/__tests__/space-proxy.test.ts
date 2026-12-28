@@ -25,6 +25,7 @@ import { POST as deleteRecordPOST } from '@app/xrpc/com.atproto.space.deleteReco
 import { POST as createSpacePOST } from '@app/xrpc/com.atproto.space.createSpace/route';
 import { GET as listMembersGET } from '@app/xrpc/com.atproto.memberspace.listMembers/route';
 import { POST as deleteSpacePOST } from '@app/xrpc/com.atproto.space.deleteSpace/route';
+import { proxySpaceXrpc } from '@/logic/privateBookmark/serverSpaceProxy';
 
 describe('xRPC: Space Proxy Routes', () => {
   beforeEach(() => {
@@ -409,6 +410,125 @@ describe('xRPC: Space Proxy Routes', () => {
 
       expect(res.status).toBe(400);
       expect(mockFetch).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('request validation and upstream failures', () => {
+    const space = 'at:space/did:plc:valid/blue.rito.space.bookmark/self';
+    const target = { space, repo: 'did:plc:valid', collection: 'blue.rito.private.feed.bookmark' };
+    const record = { ...target, rkey: 'key', record: { $type: target.collection } };
+
+    function query(method: string, params: Record<string, string>, cookie = 'did:plc:valid.sig', referer?: string) {
+      const req = new NextRequest(`http://localhost/xrpc/${method}?${new URLSearchParams(params)}`, { headers: referer ? { referer } : {} });
+      req.cookies.set('USER_DID', cookie);
+      return proxySpaceXrpc(req, { method, type: 'query' });
+    }
+
+    function procedure(method: string, body: unknown, raw = false) {
+      const req = new NextRequest(`http://localhost/xrpc/${method}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'token' }, body: raw ? String(body) : JSON.stringify(body) });
+      req.cookies.set('USER_DID', 'did:plc:valid.sig');
+      req.cookies.set('CSRF_TOKEN', 'token');
+      return proxySpaceXrpc(req, { method, type: 'procedure' });
+    }
+
+    it('rejects invalid signatures and foreign origins', async () => {
+      expect((await query('com.atproto.space.getSpace', { space }, 'invalid')).status).toBe(401);
+      expect((await query('com.atproto.space.getSpace', { space }, undefined, 'https://foreign.example')).status).toBe(403);
+      expect(mockFetch).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['com.atproto.space.getSpace', { space, extra: 'x' }],
+      ['com.atproto.memberspace.listMembers', { space, extra: 'x' }],
+      ['com.atproto.memberspace.listMembers', { space, limit: '1.5' }],
+      ['com.atproto.memberspace.listMembers', { space, limit: '0' }],
+      ['com.atproto.memberspace.listMembers', { space, limit: '1001' }],
+      ['com.atproto.memberspace.listMembers', { space, cursor: 'x'.repeat(2049) }],
+      ['com.atproto.space.listRecords', { ...target, extra: 'x' }],
+      ['com.atproto.space.listRecords', { ...target, repo: 'other' }],
+      ['com.atproto.space.listRecords', { ...target, collection: 'other' }],
+      ['com.atproto.space.listRecords', { ...target, limit: '0' }],
+      ['com.atproto.space.listRecords', { ...target, limit: '101' }],
+      ['com.atproto.space.listRecords', { ...target, limit: '1.5' }],
+      ['com.atproto.space.listRecords', { ...target, cursor: 'x'.repeat(2049) }],
+      ['com.atproto.space.getRecord', { ...target, rkey: 'key', extra: 'x' }],
+      ['com.atproto.space.getRecord', { ...target, space: 'other', rkey: 'key' }],
+      ['com.atproto.space.getRecord', { ...target, repo: 'other', rkey: 'key' }],
+      ['com.atproto.space.getRecord', { ...target, collection: 'other', rkey: 'key' }],
+      ['com.atproto.space.getRecord', { ...target, rkey: '' }],
+      ['com.atproto.space.getRecord', { ...target, rkey: 'a/b' }],
+      ['com.atproto.space.getRecord', { ...target, rkey: 'a'.repeat(513) }],
+      ['unknown.method', { space }],
+    ] as [string, Record<string, string>][])('rejects invalid query for %s %#', async (method, params) => {
+      const result = await query(method, params);
+      expect(result.status).toBe(400);
+      expect(mockFetch).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['com.atproto.memberspace.listMembers', { space }],
+      ['com.atproto.space.listRecords', target],
+      ['com.atproto.space.getRecord', { ...target, rkey: 'key' }],
+    ] as [string, Record<string, string>][])('forwards valid queries for %s', async (method, params) => {
+      mockRestore.mockResolvedValueOnce({ fetch: mockFetch });
+      mockFetch.mockResolvedValueOnce(Response.json({ ok: true }));
+      expect((await query(method, params)).status).toBe(200);
+      expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining(method), expect.objectContaining({ method: 'GET' }));
+    });
+
+    it.each([
+      ['com.atproto.space.createSpace', { spaceType: 'other', skey: 'self', policy: {} }],
+      ['com.atproto.space.createSpace', { spaceType: 'blue.rito.space.bookmark', skey: 'other', policy: {} }],
+      ['com.atproto.space.createSpace', { spaceType: 'blue.rito.space.bookmark', skey: 'self', policy: null }],
+      ['com.atproto.space.createSpace', { spaceType: 'blue.rito.space.bookmark', skey: 'self', policy: { $type: 123 } }],
+      ['com.atproto.space.createRecord', { ...record, extra: true }],
+      ['com.atproto.space.putRecord', { ...record, repo: 'other' }],
+      ['com.atproto.space.putRecord', { ...record, collection: 'other' }],
+      ['com.atproto.space.putRecord', { ...record, rkey: null }],
+      ['com.atproto.space.putRecord', { ...record, record: null }],
+      ['com.atproto.space.putRecord', { ...record, record: { $type: 'other' } }],
+      ['com.atproto.space.deleteRecord', { ...target, rkey: 'key', extra: true }],
+      ['com.atproto.space.deleteRecord', []],
+      ['com.atproto.space.deleteRecord', null],
+      ['unknown.method', {}],
+    ] as [string, unknown][])('rejects invalid procedure for %s %#', async (method, body) => {
+      expect((await procedure(method, body)).status).toBe(400);
+      expect(mockFetch).not.toHaveBeenCalled();
+    });
+
+    it('rejects malformed JSON and forwards valid record updates', async () => {
+      expect((await procedure('com.atproto.space.putRecord', '{broken', true)).status).toBe(400);
+      mockFetch.mockResolvedValueOnce(Response.json({ uri: 'updated' }));
+      expect((await procedure('com.atproto.space.putRecord', record)).status).toBe(200);
+      expect(mockFetch).toHaveBeenCalledWith('/xrpc/com.atproto.space.putRecord', expect.objectContaining({ body: JSON.stringify(record) }));
+    });
+
+    it.each([
+      [new Error('other side closed'), 501, 'PdsNotSupported'],
+      [{ code: 'UND_ERR_SOCKET' }, 501, 'PdsNotSupported'],
+      [{ cause: { code: 'UND_ERR_SOCKET' } }, 501, 'PdsNotSupported'],
+      [new Error('UND_ERR_SOCKET'), 501, 'PdsNotSupported'],
+      [{ error: 'SpaceNotFound' }, 404, 'SpaceNotFound'],
+      [new Error('RecordNotFound'), 404, 'SpaceError'],
+      [{ status: 403, error: 'Forbidden' }, 403, 'Forbidden'],
+      [{ statusCode: 429 }, 429, 'SpaceError'],
+      [{ status: 200 }, 500, 'SpaceError'],
+      [{ status: 600 }, 500, 'SpaceError'],
+      ['unknown', 500, 'SpaceError'],
+    ] as [unknown, number, string][])('normalizes upstream exceptions %#', async (error, status, code) => {
+      mockFetch.mockRejectedValueOnce(error);
+      const res = await query('com.atproto.space.getSpace', { space });
+      expect(res.status).toBe(status);
+      expect(await res.json()).toMatchObject({ error: code });
+    });
+
+    it('handles invalid upstream response bodies and unexpected statuses', async () => {
+      mockFetch.mockResolvedValueOnce(new Response('invalid', { status: 502 }));
+      const res = await query('com.atproto.space.getSpace', { space });
+      expect(res.status).toBe(502);
+      expect(await res.json()).toMatchObject({ error: 'SpaceError' });
+      mockFetch.mockResolvedValueOnce(new Response(null, { status: 302 }));
+      expect((await query('com.atproto.space.getSpace', { space })).status).toBe(500);
     });
   });
 });

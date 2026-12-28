@@ -1,17 +1,13 @@
-import { execSync } from 'child_process';
-import path from 'path';
-import { fileURLToPath } from 'url';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { e2eProjectRoot, runE2eDbScript } from './e2eDb';
 
 async function globalSetup() {
   console.log('\n--- Starting E2E Database Container ---');
-  const projectRoot = path.resolve(__dirname, '../../');
-  
+
   // 1. DBコンテナの起動
   try {
-    execSync('sh scripts/e2e-db.sh start', { cwd: projectRoot, stdio: 'inherit' });
+    runE2eDbScript('start');
   } catch (error) {
     console.error('Failed to start E2E database:', error);
     process.exit(1);
@@ -21,21 +17,30 @@ async function globalSetup() {
   console.log('--- Setting up Database Schema and Seed ---');
   try {
     const dbUrl = 'postgresql://postgres:test@localhost:5433/rito_test';
-    execSync('pnpm run prisma:generate && pnpm run prisma:apply', {
-      cwd: projectRoot,
-      env: { ...process.env, DATABASE_URL: dbUrl },
+    const prismaCli = path.join(e2eProjectRoot, 'node_modules/prisma/dist/prisma.js');
+    const tsxCli = path.join(e2eProjectRoot, 'node_modules/tsx/dist/cli.mjs');
+    const safeEnv = { ...process.env, DATABASE_URL: dbUrl, PATH: '/usr/bin:/bin' };
+
+    execFileSync(process.execPath, [prismaCli, 'contract', 'emit'], {
+      cwd: e2eProjectRoot,
+      env: safeEnv,
       stdio: 'inherit',
     });
-    execSync('pnpm exec tsx tests/e2e/setup/seed.ts', {
-      cwd: projectRoot,
-      env: { ...process.env, DATABASE_URL: dbUrl },
+    execFileSync(process.execPath, [prismaCli, 'db', 'update', '--no-advance-ref'], {
+      cwd: e2eProjectRoot,
+      env: safeEnv,
+      stdio: 'inherit',
+    });
+    execFileSync(process.execPath, [tsxCli, 'tests/e2e/setup/seed.ts'], {
+      cwd: e2eProjectRoot,
+      env: safeEnv,
       stdio: 'inherit',
     });
   } catch (error) {
     console.error('Failed to setup database:', error);
     process.exit(1);
   }
-  
+
   console.log('--- E2E Database Setup Complete ---\n');
 }
 

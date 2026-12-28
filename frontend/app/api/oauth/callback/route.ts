@@ -5,6 +5,45 @@ import { Agent } from "@atproto/api";
 import { signDid } from '@/logic/signedDid';
 import { oauthReturnUrl } from "@/logic/oauthReturnUrl";
 
+const ATPROTO_HANDLE_RE = /^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$/;
+const ATPROTO_DID_RE = /^did:(plc:[a-z2-7]{24}|web:[a-zA-Z0-9.-]+)$/;
+
+function isValidAtprotoIdentifier(value: string): boolean {
+  return value.length <= 253 && (ATPROTO_HANDLE_RE.test(value) || ATPROTO_DID_RE.test(value));
+}
+
+function isSafeAuthorizeUrl(candidate: URL): boolean {
+  if (!candidate.hostname || candidate.username || candidate.password) {
+    return false;
+  }
+  if (candidate.protocol === "https:") {
+    return true;
+  }
+  return (
+    process.env.NODE_ENV !== "production" &&
+    candidate.protocol === "http:" &&
+    (candidate.hostname === "localhost" || candidate.hostname === "127.0.0.1")
+  );
+}
+
+function buildSafeLocalRedirect(returnTo?: string): URL {
+  const home = new URL("/", process.env.NEXT_PUBLIC_URL!);
+  const validated = oauthReturnUrl(returnTo);
+  if (
+    validated.origin !== home.origin ||
+    validated.protocol !== home.protocol ||
+    !validated.pathname.startsWith("/") ||
+    validated.pathname.startsWith("//")
+  ) {
+    return home;
+  }
+  const safeUrl = new URL("/", home.origin);
+  safeUrl.pathname = validated.pathname;
+  safeUrl.search = validated.search;
+  safeUrl.hash = validated.hash;
+  return safeUrl;
+}
+
 export async function GET(req: NextRequest) {
   const url = new URL(req.url);
   const params = url.searchParams;
@@ -13,12 +52,24 @@ export async function GET(req: NextRequest) {
   const error = params.get("error");
   if (error === "consent_required" || error === "login_required") {
     // サイレントサインインのリトライ
+    const home = new URL("/", process.env.NEXT_PUBLIC_URL!);
     const handle = req.cookies.get("HANDLE")?.value;
 
-    if (!handle) return NextResponse.redirect(new URL("/", req.url));
+    if (!handle || !isValidAtprotoIdentifier(handle)) {
+      const res = NextResponse.redirect(home);
+      res.cookies.delete({ name: "HANDLE", path: "/" });
+      return res;
+    }
 
-    const url = await client.authorize(handle);
-    return NextResponse.redirect(url);
+    try {
+      const authorizeUrl = await client.authorize(handle);
+      if (!isSafeAuthorizeUrl(authorizeUrl)) {
+        return NextResponse.redirect(home);
+      }
+      return NextResponse.redirect(authorizeUrl);
+    } catch {
+      return NextResponse.redirect(home);
+    }
   }
 
   try {
@@ -35,9 +86,9 @@ export async function GET(req: NextRequest) {
       console.error('Failed to update session updatedAt', message);
     });
     // もし redirectTo が必要ならクッキーから取得してリダイレクト
-    const redirectTo = req.cookies.get("REDIRECT_TO")?.value || "/";
+    const redirectTo = req.cookies.get("REDIRECT_TO")?.value;
 
-    const response = NextResponse.redirect(oauthReturnUrl(redirectTo));
+    const response = NextResponse.redirect(buildSafeLocalRedirect(redirectTo));
 
     response.cookies.set("USER_DID", signDid(session.did), {
       httpOnly: true,
@@ -52,9 +103,9 @@ export async function GET(req: NextRequest) {
 
   } catch {
 
-    const redirectTo = req.cookies.get("REDIRECT_TO")?.value || "/";
+    const redirectTo = req.cookies.get("REDIRECT_TO")?.value;
 
-    const response = NextResponse.redirect(oauthReturnUrl(redirectTo));
+    const response = NextResponse.redirect(buildSafeLocalRedirect(redirectTo));
     return response
   }
 }

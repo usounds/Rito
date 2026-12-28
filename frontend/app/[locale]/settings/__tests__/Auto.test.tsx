@@ -109,7 +109,7 @@ describe('Auto settings', () => {
         fetchMock.mockImplementation((input) => mockStatusFetch(String(input)));
         render(<Auto />);
 
-        const autoSwitch = await screen.findByLabelText(messages.settings.section.enableAutoGenerateBookmark.enable);
+        const autoSwitch = await screen.findByRole('switch', { name: new RegExp(messages.settings.section.enableAutoGenerateBookmark.enable) });
         await waitFor(() => expect(autoSwitch).not.toBeDisabled());
         expect(autoSwitch).toBeChecked();
 
@@ -165,11 +165,12 @@ describe('Auto settings', () => {
         await waitFor(() => expect(notifyShowMock).toHaveBeenCalledWith(expect.objectContaining({ message: 'auth cancelled' })));
         unmount2();
 
+        checkSpaceMock.mockClear();
         checkSpaceMock.mockRejectedValueOnce(new Error('check boom')).mockResolvedValueOnce({ status: 'unsupported' });
         render(<Auto />);
         const retryBtn = await screen.findByRole('button', { name: '再確認' });
         fireEvent.click(retryBtn);
-        await waitFor(() => expect(checkSpaceMock).toHaveBeenCalledTimes(4));
+        await waitFor(() => expect(checkSpaceMock).toHaveBeenCalledTimes(2));
     });
 
     it('sets error state when getServideAuth fails on initial load', async () => {

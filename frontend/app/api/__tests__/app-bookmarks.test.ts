@@ -52,11 +52,11 @@ describe('API: /api/app-bookmarks', () => {
             },
         ]);
 
-        const res = await GET(new NextRequest('https://rito.blue/api/app-bookmarks?nsids=com.example.app,org.missing.app'));
+        const res = await GET(new NextRequest('https://rito.blue/api/app-bookmarks?nsids=com.example,org.missing'));
         expect(res.status).toBe(200);
         const body = await res.json();
-        expect(body.results['com.example.app']).toEqual({
-            nsid: 'com.example.app',
+        expect(body.results['com.example']).toEqual({
+            nsid: 'com.example',
             ogpTitle: 'Verified Title',
             ogpDescription: 'desc verified',
             ogpImage: 'https://example.com/og.png',
@@ -65,8 +65,8 @@ describe('API: /api/app-bookmarks', () => {
             verified: true,
             indexedAt: '2025-01-01T00:00:00.000Z',
         });
-        expect(body.results['org.missing.app']).toEqual({
-            nsid: 'org.missing.app',
+        expect(body.results['org.missing']).toEqual({
+            nsid: 'org.missing',
             error: 'No bookmark found',
         });
     });
@@ -83,10 +83,10 @@ describe('API: /api/app-bookmarks', () => {
                 tags: [{ tag: { name: 'tool' } }],
             },
         ]);
-        const res = await GET(new NextRequest('https://rito.blue/api/app-bookmarks?nsids=example.foo.app'));
+        const res = await GET(new NextRequest('https://rito.blue/api/app-bookmarks?nsids=example.foo'));
         const body = await res.json();
-        expect(body.results['example.foo.app'].verified).toBe(false);
-        expect(body.results['example.foo.app'].moderations).toEqual([]);
+        expect(body.results['example.foo'].verified).toBe(false);
+        expect(body.results['example.foo'].moderations).toEqual([]);
 
         const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
         bookmarkAllMock.mockRejectedValueOnce(new Error('db fail'));

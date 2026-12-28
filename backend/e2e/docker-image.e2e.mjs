@@ -226,10 +226,12 @@ try {
 
   const mockScript = path.join(backendDir, 'e2e', 'mock-jetstream.mjs');
   const coverageShutdownScript = path.join(backendDir, 'e2e', 'v8-coverage-shutdown.cjs');
+  const jetstreamCertificate = path.join(coverageDir, 'jetstream-cert.pem');
   docker(
     'run', '-d', '--name', mock,
     '--network', network,
     '--network-alias', 'oauth-e2e',
+    '--network-alias', 'jetstream-e2e',
     '-e', 'UNRELATED_POST_COUNT=20000',
     '--mount', `type=bind,source=${mockScript},target=/app/mock-jetstream.mjs,readonly`,
     image,
@@ -240,12 +242,14 @@ try {
     const logs = docker('logs', mock).stdout;
     return logs.includes('mock-jetstream-listening') && logs.includes('mock-openai-listening');
   }, 'mock Jetstream and OpenAI readiness');
+  docker('cp', `${mock}:/tmp/rito-e2e-jetstream-cert.pem`, jetstreamCertificate);
 
   docker(
     'run', '-d', '--name', backend,
     '--network', network,
     '--memory', '512m',
     '--mount', `type=bind,source=${coverageShutdownScript},target=/e2e/v8-coverage-shutdown.cjs,readonly`,
+    '--mount', `type=bind,source=${jetstreamCertificate},target=/e2e/jetstream-cert.pem,readonly`,
     '--add-host', 'plc.directory:127.0.0.1',
     '--add-host', 'public.api.bsky.app:127.0.0.1',
     '--add-host', 'api.openai.com:127.0.0.1',
@@ -253,8 +257,8 @@ try {
     '--add-host', 'dns.google:127.0.0.1',
     '--add-host', 'e2e.invalid:127.0.0.1',
     '-e', `DATABASE_URL=${containerDatabaseUrl}`,
-    // The ephemeral Docker-only Jetstream mock uses plaintext within its isolated test network.
-    '-e', `JETSREAM_URL=ws://${mock}:8080/subscribe`, // nosemgrep: javascript.lang.security.detect-insecure-websocket.detect-insecure-websocket
+    '-e', 'JETSREAM_URL=wss://jetstream-e2e:8080/subscribe',
+    '-e', 'NODE_EXTRA_CA_CERTS=/e2e/jetstream-cert.pem',
     '-e', 'CURSOR_UPDATE_INTERVAL=5000',
     '-e', 'OPENAI_API_KEY=e2e-not-used',
     '-e', `OPENAI_BASE_URL=http://${mock}:8081/v1`,

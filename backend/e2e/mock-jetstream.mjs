@@ -1,11 +1,26 @@
 import { WebSocketServer } from 'ws';
 import http from 'node:http';
+import https from 'node:https';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 
 const port = Number(process.env.MOCK_JETSTREAM_PORT ?? 8080);
 const apiPort = Number(process.env.MOCK_API_PORT ?? 8081);
 const unrelatedCount = Number(process.env.UNRELATED_POST_COUNT ?? 20_000);
 const testDid = 'did:plc:ewvi7nxzyoun6zhxrhs64oiz';
-const server = new WebSocketServer({ port });
+const keyPath = '/tmp/rito-e2e-jetstream-key.pem';
+const certificatePath = '/tmp/rito-e2e-jetstream-cert.pem';
+execFileSync('openssl', [
+  'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
+  '-keyout', keyPath, '-out', certificatePath,
+  '-subj', '/CN=jetstream-e2e',
+  '-addext', 'subjectAltName=DNS:jetstream-e2e',
+], { stdio: 'ignore' });
+const tlsServer = https.createServer({
+  key: readFileSync(keyPath),
+  cert: readFileSync(certificatePath),
+});
+const server = new WebSocketServer({ server: tlsServer });
 let chatCompletionCount = 0;
 const apiServer = http.createServer(async (request, response) => {
   response.setHeader('content-type', 'application/json');
@@ -227,7 +242,9 @@ server.on('connection', (socket) => {
   }));
 });
 
-console.log(JSON.stringify({ event: 'mock-jetstream-listening', port }));
+tlsServer.listen(port, () => {
+  console.log(JSON.stringify({ event: 'mock-jetstream-listening', port }));
+});
 apiServer.listen(apiPort, () => {
   console.log(JSON.stringify({ event: 'mock-openai-listening', apiPort }));
 });

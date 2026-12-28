@@ -300,7 +300,7 @@ async function init() {
       const userTags = await getUserTags(sessionDid);
       
       if (state.url) {
-        loadOgp(state.url);
+        void loadOgp(state.url);
       }
 
       const prefs = await browser.storage.local.get(['isPostToBluesky', 'isUseOriginalLink']);
@@ -340,15 +340,15 @@ elements.refreshSuggestions.addEventListener('click', refreshSuggestions);
 elements.checkPostBluesky.addEventListener('change', (e) => {
   const checked = (e.target as HTMLInputElement).checked;
   state.isPostToBluesky = checked;
-  browser.storage.local.set({ isPostToBluesky: checked });
+  browser.storage.local.set({ isPostToBluesky: checked }).catch(console.error);
   updateUI();
 });
 elements.checkUseOriginalLink.addEventListener('change', (e) => {
   const checked = (e.target as HTMLInputElement).checked;
   state.isUseOriginalLink = checked;
-  browser.storage.local.set({ isUseOriginalLink: checked });
+  browser.storage.local.set({ isUseOriginalLink: checked }).catch(console.error);
   updateUI();
 });
 elements.submitBtn.addEventListener('click', handleSubmit);
 
-init();
+init().catch(console.error);

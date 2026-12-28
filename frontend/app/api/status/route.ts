@@ -32,7 +32,7 @@ export async function GET() {
         }
       }
 
-      if (isNaN(indexDate.getTime())) {
+      if (Number.isNaN(indexDate.getTime())) {
         indexDate = new Date();
       }
 

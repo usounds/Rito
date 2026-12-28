@@ -84,7 +84,7 @@ export default function MyAppsPage() {
             }
         }
 
-        fetchData();
+        void fetchData();
     }, [activeDid]);
 
     return (

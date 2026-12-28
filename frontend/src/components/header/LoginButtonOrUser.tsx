@@ -126,7 +126,7 @@ export function LoginButtonOrUser({ closeDrawer }: LoginButtonOrUserProps) {
         if (duplicate.current) return;
         duplicate.current = true;
 
-        (async () => {
+        void (async () => {
             try {
                 setIsLoginProcess(true);
                 if (tagRanking.length === 0) {
@@ -299,17 +299,23 @@ export function LoginButtonOrUser({ closeDrawer }: LoginButtonOrUserProps) {
         if (!activeDid) return;
 
         const fetchBookmarks = async () => {
-            const res = await fetch(
-                `/xrpc/blue.rito.feed.getActorBookmarks?actor=${encodeURIComponent(activeDid)}`
-            );
-            if (!res.ok) return;
+            try {
+                const res = await fetch(
+                    `/xrpc/blue.rito.feed.getActorBookmarks?actor=${encodeURIComponent(activeDid)}`
+                );
+                if (!res.ok) return;
 
-            const data: Bookmark[] = await res.json();
-            setMyBookmark(data);
+                const data: Bookmark[] = await res.json();
+                setMyBookmark(data);
+            } catch (error) {
+                console.error("Failed to refresh bookmarks:", error);
+            }
         };
 
-        fetchBookmarks();
-        const id = setInterval(fetchBookmarks, 10_000);
+        void fetchBookmarks();
+        const id = setInterval(() => {
+            void fetchBookmarks();
+        }, 10_000);
 
         return () => clearInterval(id);
     }, [activeDid, setMyBookmark]);

@@ -21,4 +21,7 @@ async function check() {
     }
 }
 
-check();
+check().catch((error) => {
+    console.error('Error closing database connection:', error);
+    process.exitCode = 1;
+});

@@ -11,14 +11,12 @@ import {
   ScrollArea,
   Stack,
   Text,
-  ThemeIcon,
-  UnstyledButton,
   useMantineTheme
 } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { useLocale, useMessages } from 'next-intl';
 import Link from 'next/link';
-import { Bookmark, AtSign, FileText } from 'lucide-react';
+import { Bookmark } from 'lucide-react';
 import classes from './Header.module.scss';
 
 export default function Header() {
@@ -26,43 +24,6 @@ export default function Header() {
   const locale = useLocale();
   const theme = useMantineTheme();
   const messages = useMessages();
-
-  const mockdata = [
-    {
-      icon: Bookmark,
-      title: messages.header.feature.allbookmark.title,
-      description: messages.header.feature.allbookmark.description,
-    },
-    {
-      icon: AtSign,
-      title: messages.header.feature.atproto.title,
-      description: messages.header.feature.atproto.description,
-    },
-    {
-      icon: FileText,
-      title: messages.header.feature.ownerbenefit.title,
-      description: messages.header.feature.ownerbenefit.description,
-    }
-  ];
-
-  mockdata.map((item) => (
-    <UnstyledButton className={classes.subLink} key={item.title}>
-      <Group wrap="nowrap" align="flex-start">
-        <ThemeIcon size={34} variant="default" radius="md">
-          <item.icon size={22} color={theme.colors.blue[6]} />
-        </ThemeIcon>
-        <div>
-          <Text size="sm" fw={500}>
-            {item.title}
-          </Text>
-          <Text size="xs" c="dimmed">
-            {item.description}
-          </Text>
-        </div>
-      </Group>
-    </UnstyledButton>
-  ));
-
 
   return (
     <Box>

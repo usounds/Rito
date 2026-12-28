@@ -78,7 +78,7 @@ export function SchemaEditor({ nsid, domain }: SchemaEditorProps) {
       }
     };
 
-    fetchData();
+    void fetchData();
   }, [nsid]);
 
   const handleEdit = (nsid: string, schema?: string) => {

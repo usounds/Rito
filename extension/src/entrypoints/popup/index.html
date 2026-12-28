@@ -35,17 +35,17 @@
     <!-- Main Form -->
     <div id="main-form" class="hidden">
       <div class="field">
-        <label class="label" id="label-title"></label>
+        <label class="label" id="label-title" for="input-title">タイトル</label>
         <input type="text" id="input-title" />
       </div>
 
       <div class="field">
-        <label class="label" id="label-comment"></label>
+        <label class="label" id="label-comment" for="input-comment">コメント</label>
         <textarea id="input-comment" rows="3"></textarea>
       </div>
 
       <div class="field">
-        <label class="label" id="label-tags"></label>
+        <label class="label" id="label-tags" for="input-tag">タグ</label>
         <div style="position: relative;">
           <span class="icon-container w-4 h-4 absolute left-2 top-2 text-gray-400" data-icon="TagIcon"></span>
           <input type="text" id="input-tag" style="padding-left: 32px;" />
@@ -62,20 +62,20 @@
       </div>
 
       <div class="options-section">
-        <label class="checkbox-label">
+        <label class="checkbox-label" for="check-post-bluesky">
           <input type="checkbox" id="check-post-bluesky" />
-          <div class="label-content">
-            <span class="label-title" id="label-post-bluesky"></span>
+          <span class="label-content">
+            <span class="label-title" id="label-post-bluesky">Blueskyに投稿する</span>
             <span class="label-desc" id="label-post-bluesky-desc"></span>
-          </div>
+          </span>
         </label>
 
-        <label id="label-original-link-container" class="checkbox-label">
+        <label id="label-original-link-container" class="checkbox-label" for="check-use-original-link">
           <input type="checkbox" id="check-use-original-link" />
-          <div class="label-content">
-            <span class="label-title" id="label-use-original-link"></span>
+          <span class="label-content">
+            <span class="label-title" id="label-use-original-link">オリジナルのリンク先を使用する</span>
             <span class="label-desc" id="label-use-original-link-desc"></span>
-          </div>
+          </span>
         </label>
       </div>
 

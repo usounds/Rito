@@ -236,7 +236,7 @@ export function SearchForm({
                 const mode = val || 'all';
                 setRelationship(mode);
                 if (mode !== 'all' && mode !== 'specified' && activeDid) {
-                  handleSync();
+                  void handleSync();
                 }
               }}
               mb="xs"

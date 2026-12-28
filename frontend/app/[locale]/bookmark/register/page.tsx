@@ -139,13 +139,14 @@ export default function RegistBookmarkPage() {
 
     useEffect(() => {
         if (activeDid && capabilityStatus === 'idle') {
-            import('@/logic/privateBookmark/pdsClient').then(({ checkSpaceCapability }) => {
-                checkSpaceCapability(activeDid).then(res => {
+            import('@/logic/privateBookmark/pdsClient')
+                .then(({ checkSpaceCapability }) => checkSpaceCapability(activeDid))
+                .then(res => {
                     setCapabilityStatus(res.status, res.message);
-                }).catch(() => {
+                })
+                .catch(() => {
                     setCapabilityStatus('unsupported');
                 });
-            });
         }
     }, [activeDid, capabilityStatus, setCapabilityStatus]);
 
@@ -286,7 +287,7 @@ export default function RegistBookmarkPage() {
             }
         };
 
-        fetchBookmark();
+        void fetchBookmark();
 
     }, [locale, aturi, isPrivateTarget, activeDid, isSpaceLink, targetUrl, targetTitle]);
 

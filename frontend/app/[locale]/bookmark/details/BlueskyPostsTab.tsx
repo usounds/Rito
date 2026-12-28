@@ -220,7 +220,7 @@ export function BlueskyPostsTab({ subjectUrl, locale }: BlueskyPostsTabProps) {
             }
         }
 
-        fetchInitial();
+        void fetchInitial();
     }, [subjectUrl, isLoggedIn, fetchPostsBatch]);
 
     // バッチでレコードを読み込む

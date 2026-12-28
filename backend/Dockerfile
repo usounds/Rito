@@ -40,4 +40,6 @@ COPY --from=deps /app/package.json ./
 COPY prisma/ ./prisma/
 COPY --from=build /app/dist ./dist
 
+USER node
+
 CMD ["node", "dist/index.js"]

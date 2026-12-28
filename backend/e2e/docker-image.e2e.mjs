@@ -245,7 +245,6 @@ try {
     'run', '-d', '--name', backend,
     '--network', network,
     '--memory', '512m',
-    '--mount', `type=bind,source=${coverageDir},target=/coverage`,
     '--mount', `type=bind,source=${coverageShutdownScript},target=/e2e/v8-coverage-shutdown.cjs,readonly`,
     '--add-host', 'plc.directory:127.0.0.1',
     '--add-host', 'public.api.bsky.app:127.0.0.1',
@@ -254,7 +253,8 @@ try {
     '--add-host', 'dns.google:127.0.0.1',
     '--add-host', 'e2e.invalid:127.0.0.1',
     '-e', `DATABASE_URL=${containerDatabaseUrl}`,
-    '-e', `JETSREAM_URL=ws://${mock}:8080/subscribe`,
+    // The ephemeral Docker-only Jetstream mock uses plaintext within its isolated test network.
+    '-e', `JETSREAM_URL=ws://${mock}:8080/subscribe`, // nosemgrep: javascript.lang.security.detect-insecure-websocket.detect-insecure-websocket
     '-e', 'CURSOR_UPDATE_INTERVAL=5000',
     '-e', 'OPENAI_API_KEY=e2e-not-used',
     '-e', `OPENAI_BASE_URL=http://${mock}:8081/v1`,
@@ -264,7 +264,7 @@ try {
     '-e', `RITO_API_BASE_URL=${mockApiBaseUrl}`,
     '-e', 'NEXT_PUBLIC_URL=https://e2e.invalid',
     '-e', 'LOG_LEVEL=info',
-    '-e', 'NODE_V8_COVERAGE=/coverage',
+    '-e', 'NODE_V8_COVERAGE=/tmp/rito-e2e-coverage',
     image,
     'node', '--require', '/e2e/v8-coverage-shutdown.cjs', 'dist/index.js',
   );
@@ -333,7 +333,7 @@ try {
   }
   for (const [index, putRecord] of putRecords.entries()) {
     const { body } = putRecord;
-    if (!putRecord.authorization?.startsWith('DPoP e2e-access-token')
+    if (putRecord.hasExpectedAuthorization !== true
       || putRecord.hasDpopProof !== true
       || body.repo !== testDid
       || body.collection !== 'blue.rito.feed.bookmark'
@@ -350,6 +350,7 @@ try {
   }
 
   docker('stop', '--time', '10', backend);
+  docker('cp', `${backend}:/tmp/rito-e2e-coverage/.`, coverageDir);
   const backendFunctionCoverage = readFunctionCoverage(coverageDir, expectedSourceLengths);
   if (backendFunctionCoverage.percent < minimumBackendFunctionCoverage) {
     throw new Error(`Backend function coverage ${backendFunctionCoverage.percent}% is below ${minimumBackendFunctionCoverage}%`);

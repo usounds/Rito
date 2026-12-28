@@ -2,20 +2,23 @@ import { WebSocketServer } from 'ws';
 import http from 'node:http';
 import https from 'node:https';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 
 const port = Number(process.env.MOCK_JETSTREAM_PORT ?? 8080);
 const apiPort = Number(process.env.MOCK_API_PORT ?? 8081);
 const unrelatedCount = Number(process.env.UNRELATED_POST_COUNT ?? 20_000);
 const testDid = 'did:plc:ewvi7nxzyoun6zhxrhs64oiz';
-const keyPath = '/tmp/rito-e2e-jetstream-key.pem';
-const certificatePath = '/tmp/rito-e2e-jetstream-cert.pem';
-execFileSync('openssl', [
+const certificateDirectory = '/home/node/.rito-e2e-jetstream';
+mkdirSync(certificateDirectory, { mode: 0o700 });
+const keyPath = path.join(certificateDirectory, 'key.pem');
+const certificatePath = path.join(certificateDirectory, 'cert.pem');
+execFileSync('/usr/bin/openssl', [
   'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
   '-keyout', keyPath, '-out', certificatePath,
   '-subj', '/CN=jetstream-e2e',
   '-addext', 'subjectAltName=DNS:jetstream-e2e',
-], { stdio: 'ignore' });
+], { stdio: 'ignore', env: { PATH: '/usr/bin:/bin' } });
 const tlsServer = https.createServer({
   key: readFileSync(keyPath),
   cert: readFileSync(certificatePath),

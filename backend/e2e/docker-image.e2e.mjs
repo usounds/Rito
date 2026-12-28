@@ -242,7 +242,7 @@ try {
     const logs = docker('logs', mock).stdout;
     return logs.includes('mock-jetstream-listening') && logs.includes('mock-openai-listening');
   }, 'mock Jetstream and OpenAI readiness');
-  docker('cp', `${mock}:/tmp/rito-e2e-jetstream-cert.pem`, jetstreamCertificate);
+  docker('cp', `${mock}:/home/node/.rito-e2e-jetstream/cert.pem`, jetstreamCertificate);
 
   docker(
     'run', '-d', '--name', backend,

@@ -2,20 +2,20 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 export function readLegalDocument(document: 'tos' | 'privacy', locale: string): string {
-    const paths = {
+    const readers = {
         tos: {
-            ja: path.join(process.cwd(), 'app', '[locale]', 'tos', 'ja.md'),
-            en: path.join(process.cwd(), 'app', '[locale]', 'tos', 'en.md'),
+            ja: () => readFileSync(path.join(process.cwd(), 'app', '[locale]', 'tos', 'ja.md'), 'utf-8'),
+            en: () => readFileSync(path.join(process.cwd(), 'app', '[locale]', 'tos', 'en.md'), 'utf-8'),
         },
         privacy: {
-            ja: path.join(process.cwd(), 'app', '[locale]', 'privacy', 'ja.md'),
-            en: path.join(process.cwd(), 'app', '[locale]', 'privacy', 'en.md'),
+            ja: () => readFileSync(path.join(process.cwd(), 'app', '[locale]', 'privacy', 'ja.md'), 'utf-8'),
+            en: () => readFileSync(path.join(process.cwd(), 'app', '[locale]', 'privacy', 'en.md'), 'utf-8'),
         },
     }[document];
 
     try {
-        return readFileSync(locale === 'ja' ? paths.ja : paths.en, 'utf-8');
+        return locale === 'ja' ? readers.ja() : readers.en();
     } catch {
-        return readFileSync(paths.en, 'utf-8');
+        return readers.en();
     }
 }

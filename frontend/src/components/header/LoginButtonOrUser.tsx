@@ -227,7 +227,23 @@ export function LoginButtonOrUser({ closeDrawer }: LoginButtonOrUserProps) {
                         }
 
                         const { url } = await res.json();
-                        window.location.href = url;
+                        if (typeof url !== 'string' || !URL.canParse(url, window.location.origin)) {
+                            setIsLoginProcess(false);
+                            throw new Error("Invalid OAuth login URL");
+                        }
+                        const parsed = new URL(url, window.location.origin);
+                        const isLocalDevHttp =
+                            parsed.protocol === 'http:' &&
+                            (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1');
+                        if (
+                            (parsed.protocol !== 'https:' && !isLocalDevHttp) ||
+                            parsed.username ||
+                            parsed.password
+                        ) {
+                            setIsLoginProcess(false);
+                            throw new Error("Unsafe redirect URL");
+                        }
+                        window.location.href = parsed.href;
                         // ここでリセットすると遷移前に一瞬表示が変わるので、遷移先でリセットされることに期待
                         return
 

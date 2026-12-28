@@ -42,7 +42,18 @@ function getAgreeTermsSnapshot(): boolean {
 }
 
 function redirectTo(url: string) {
-  window.location.href = url;
+  const parsed = new URL(url, window.location.origin);
+  const isLocalDevHttp =
+    parsed.protocol === 'http:' &&
+    (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1');
+  if (
+    (parsed.protocol !== 'https:' && !isLocalDevHttp) ||
+    parsed.username ||
+    parsed.password
+  ) {
+    throw new Error('Unsafe redirect URL');
+  }
+  window.location.href = parsed.href;
 }
 
 export function Authentication({ lang = 'ja' }: { lang?: string }) {

@@ -95,8 +95,22 @@ export async function requestPrivateAuthorization(returnTo?: string): Promise<vo
   }
 
   const { url } = await res.json();
+  if (typeof url !== 'string') {
+    throw new Error('Invalid authorization URL');
+  }
   if (typeof window !== 'undefined') {
-    window.location.href = url;
+    const parsed = new URL(url, window.location.origin);
+    const isLocalDevHttp =
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1');
+    if (
+      (parsed.protocol !== 'https:' && !isLocalDevHttp) ||
+      parsed.username ||
+      parsed.password
+    ) {
+      throw new Error('Unsafe redirect URL');
+    }
+    window.location.href = parsed.href;
   }
 }
 

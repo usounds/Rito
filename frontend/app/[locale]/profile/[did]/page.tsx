@@ -1,3 +1,4 @@
+import { JsonLd } from '@/components/JsonLd';
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { SearchForm } from "./SearchForm";
 import { models } from '@/logic/HandlePrismaClient';
@@ -85,10 +86,7 @@ const ProfileBookmarks = async ({ params, searchParams }: ProfileBookmarkProps) 
 
   return (
     <Container size="md" mx="auto">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(profilePageJsonLd) }}
-      />
+      <JsonLd data={profilePageJsonLd} />
       <Breadcrumbs items={[{ label: t("header.profile") }, { label: decodedDid }]} />
 
       <SearchForm defaultTags={tags} userTags={allTags} tagCounts={tagCounts} did={decodedDid} />

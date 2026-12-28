@@ -1,3 +1,4 @@
+import { JsonLd } from '@/components/JsonLd';
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { FeaturesGrid, getFeatureItems } from "@/components/features/Features";
 import { routing } from "@/i18n/routing";
@@ -72,10 +73,7 @@ export default async function AboutPage({
 
     return (
         <div>
-            <script
-                type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-            />
+            <JsonLd data={jsonLd} />
             <Container>
                 <Breadcrumbs items={[{ label: t("header.about") }]} />
             </Container>

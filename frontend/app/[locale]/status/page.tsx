@@ -1,4 +1,5 @@
 // frontend/app/[locale]/status/page.tsx
+import { JsonLd } from '@/components/JsonLd';
 import { getJetstreamStatus } from '@/logic/jetstreamStatus';
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { Stats } from '@/components/stats/Stats';
@@ -71,10 +72,7 @@ export default async function StatusPage({ params }: StatusProps) {
 
     return (
         <Container size="md" mx="auto" >
-            <script
-                type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-            />
+            <JsonLd data={jsonLd} />
             <Breadcrumbs items={[{ label: t('status.title') }]} />
             <Stats
                 data={[

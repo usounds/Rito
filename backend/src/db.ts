@@ -11,15 +11,12 @@ import json from './generated/contract.json' with { type: 'json' };
 import * as pg from "pg";
 import pLimit from "p-limit";
 import logger from './logger.js';
-import { shouldUseDatabaseSsl } from './databaseSsl.js';
+import { databasePoolOptions } from './databaseSsl.js';
 
 // Export the PLimit instance for external use
 export const dbLimit = pLimit(5);
 
-const pool = new pg.Pool({
-    connectionString: process.env.DATABASE_URL,
-    ssl: shouldUseDatabaseSsl(process.env.DATABASE_URL) ? { rejectUnauthorized: false } : false
-});
+const pool = new pg.Pool(databasePoolOptions(process.env.DATABASE_URL));
 pool.on('error', error => logger.error(error.message));
 const db = postgres({ contract: contractFromJson<Contract>(json), pg: pool });
 export const prisma = db.orm.public;
@@ -174,7 +171,7 @@ export async function safeUpsertTag(name: string): Promise<{ id: number; name: s
             saveTag(name)
         );
     } catch (err) {
-        console.error(`Tag upsert failed for "${name}":`, err);
+        console.error('Tag upsert failed for "%s":', name, err);
         return null;
     }
 }

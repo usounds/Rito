@@ -1,4 +1,5 @@
 import { isIP } from 'node:net';
+import type { PoolConfig } from 'pg';
 
 function isPrivateIpv4(hostname: string): boolean {
   const octets = hostname.split('.').map(Number);
@@ -29,7 +30,7 @@ export function shouldUseDatabaseSsl(databaseUrl: string | undefined): boolean {
     || hostname === '0.0.0.0'
     || hostname === 'host.docker.internal'
     || hostname.endsWith('.docker.internal')
-    || !hostname.includes('.')
+    || (!hostname.includes('.') && !hostname.includes(':'))
   ) {
     return false;
   }
@@ -39,4 +40,16 @@ export function shouldUseDatabaseSsl(databaseUrl: string | undefined): boolean {
   }
 
   return true;
+}
+
+export function databasePoolOptions(rawUrl: string | undefined): PoolConfig {
+  if (!shouldUseDatabaseSsl(rawUrl)) {
+    return { connectionString: rawUrl, ssl: false };
+  }
+
+  // The connection URL can override pg's SSL options, so require verification there too.
+  const databaseUrl = new URL(rawUrl!);
+  databaseUrl.searchParams.delete('ssl');
+  databaseUrl.searchParams.set('sslmode', 'verify-full');
+  return { connectionString: databaseUrl.toString(), ssl: { rejectUnauthorized: true } };
 }

@@ -1,3 +1,4 @@
+import { JsonLd } from '@/components/JsonLd';
 import { Article } from '@/components/bookmarkcard/Article';
 import { enrichBookmarks, withTrailingSlashVariants } from '@/logic/HandleBookmark';
 import { stripTrackingParams } from '@/logic/stripTrackingParams';
@@ -284,10 +285,7 @@ export default async function HomePage({ params, searchParams }: DiscoverProps) 
 
   return (
     <Container size="md" mx="auto" >
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <JsonLd data={jsonLd} />
       <DiscoverTabs activeTab={currentCategory} />
 
       <DiscoverContentWrapper currentCategory={currentCategory}>

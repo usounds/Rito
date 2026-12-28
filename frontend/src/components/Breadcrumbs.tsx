@@ -1,4 +1,5 @@
 "use client";
+import { JsonLd } from '@/components/JsonLd';
 import { Breadcrumbs as MantineBreadcrumbs, Anchor, Stack } from "@mantine/core";
 import { useLocale } from "next-intl";
 import { useTranslations } from "next-intl";
@@ -59,10 +60,7 @@ export default function Breadcrumbs({ items }: BreadcrumbsProps) {
 
   return (
     <Stack mt="xl" mb="sm">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <JsonLd data={jsonLd} />
       <MantineBreadcrumbs>{elements}</MantineBreadcrumbs>
     </Stack>
   );

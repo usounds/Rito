@@ -51,8 +51,9 @@ describe('CookieConsent', () => {
         act(() => {
             vi.advanceTimersByTime(1500);
         });
-        fireEvent.click(screen.getByRole('button', { name: 'decline' }));
         expect(screen.getByRole('link', { name: 'readMore' })).toHaveAttribute('href', '/en/privacy');
+        fireEvent.click(screen.getByRole('button', { name: 'decline' }));
+        expect(screen.queryByRole('button', { name: 'decline' })).not.toBeInTheDocument();
     });
 
     it('does not show banner when cookie-consent cookie already exists', () => {

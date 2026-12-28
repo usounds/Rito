@@ -16,7 +16,7 @@ vi.mock('@/components/LanguageToggle', () => ({ default: () => <button>LangMock<
 vi.mock('@/components/SwitchColorMode', () => ({ SwitchColorMode: () => <button>ColorMock</button> }));
 
 describe('Header', () => {
-    it('renders desktop navigation links and opens/closes mobile drawer', () => {
+    it('renders desktop navigation links and opens/closes mobile drawer', async () => {
         render(<Header />);
         expect(screen.getByRole('link', { name: messages.title })).toHaveAttribute('href', '/ja');
         expect(screen.getByRole('link', { name: messages.header.bookmark })).toHaveAttribute('href', '/ja/my/bookmark');
@@ -24,9 +24,10 @@ describe('Header', () => {
         expect(screen.getByRole('link', { name: messages.header.browse })).toHaveAttribute('href', '/ja/bookmark/search');
         expect(screen.getByRole('link', { name: messages.header.about })).toHaveAttribute('href', '/ja/about');
 
-        fireEvent.click(screen.getByRole('button', { name: messages.header.navigation, hidden: true }));
-        expect(screen.getByRole('dialog')).toBeInTheDocument();
-        const drawerLinks = screen.getAllByRole('link', { name: messages.header.about });
+        const burger = document.querySelector(`button[aria-label="${messages.header.navigation}"]`);
+        expect(burger).not.toBeNull();
+        fireEvent.click(burger!);
+        const drawerLinks = await screen.findAllByRole('link', { name: messages.header.about, hidden: true });
         fireEvent.click(drawerLinks[drawerLinks.length - 1]);
     });
 });

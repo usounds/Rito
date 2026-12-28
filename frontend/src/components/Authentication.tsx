@@ -53,7 +53,7 @@ function redirectTo(url: string) {
   ) {
     throw new Error('Unsafe redirect URL');
   }
-  window.location.href = parsed.href;
+  window.location.assign(parsed.href);
 }
 
 export function Authentication({ lang = 'ja' }: { lang?: string }) {
@@ -314,7 +314,7 @@ export function Authentication({ lang = 'ja' }: { lang?: string }) {
   );
 
 
-  const handleInput = async (event: React.FormEvent<HTMLInputElement>) => {
+  const handleInput = async (event: React.InputEvent<HTMLInputElement>) => {
     const val = event.currentTarget.value;
     if (!val) {
       setSuggestions([]);

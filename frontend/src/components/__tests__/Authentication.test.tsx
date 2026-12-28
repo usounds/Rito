@@ -61,7 +61,9 @@ describe('Authentication with FedCM support', () => {
       href: 'https://rito.blue/ja',
       origin: 'https://rito.blue',
       protocol: 'https:',
-      assign: vi.fn(),
+      assign: vi.fn((next: string) => {
+        window.location.href = next;
+      }),
     } as any;
 
     vi.stubGlobal('location', window.location);
@@ -208,6 +210,7 @@ describe('Authentication with FedCM support', () => {
       expect(global.fetch).toHaveBeenCalledWith('/api/oauth/login', expect.anything());
     });
 
+    expect(window.location.assign).not.toHaveBeenCalled();
     expect(window.location.href).toBe('https://rito.blue/ja');
   });
 });

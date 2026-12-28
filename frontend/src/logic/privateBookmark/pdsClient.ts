@@ -34,9 +34,10 @@ async function fetchSpaceEndpoint(
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) {
     const status = classifySpaceError(res.status, data.error);
+    const errorCode = typeof data.error === 'string' && data.error ? data.error : res.status;
     const message = typeof data.message === 'string' && data.message
       ? data.message
-      : `PDS returned ${String(data.error || res.status)}`;
+      : `PDS returned ${errorCode}`;
     return { failure: { status, spaceUri, message }, data };
   }
   return { failure: null, data };

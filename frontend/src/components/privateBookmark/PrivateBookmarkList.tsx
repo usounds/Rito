@@ -141,7 +141,7 @@ export function PrivateBookmarkList() {
 
   useEffect(() => {
     if (activeDid) {
-      fetchBookmarks();
+      void fetchBookmarks();
     }
   }, [activeDid, fetchBookmarks]);
 
@@ -296,7 +296,7 @@ export function PrivateBookmarkList() {
               size="lg"
               loading={isLoading}
               disabled={!isCurrentOwner}
-              onClick={fetchBookmarks}
+              onClick={() => { void fetchBookmarks(); }}
               aria-label="Refresh private bookmarks"
             >
               <RefreshCw size={18} />
@@ -331,8 +331,8 @@ export function PrivateBookmarkList() {
       <PdsCapabilityBanner
         status={visibleCapabilityStatus}
         statusMessage={visibleStatusMessage}
-        onInitializeSpace={handleInitializeSpace}
-        onAuthorize={handleAuthorize}
+        onInitializeSpace={() => { void handleInitializeSpace(); }}
+        onAuthorize={() => { void handleAuthorize(); }}
         isInitializing={isInitializing}
       />
 
@@ -449,7 +449,7 @@ export function PrivateBookmarkList() {
                     variant="light"
                     color="violet"
                     loading={isLoadingMore}
-                    onClick={handleLoadMore}
+                    onClick={() => { void handleLoadMore(); }}
                   >
                     {messages.privateBookmark?.loadMore || "さらに読み込む"}
                   </Button>

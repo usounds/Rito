@@ -30,6 +30,10 @@ describe('content analysis', () => {
         mocks.completion.mockResolvedValueOnce({ choices: [] }).mockResolvedValueOnce({ choices: [{ message: { content: 'unknown' } }] }).mockResolvedValueOnce({ choices: [{ message: { content: null } }] });
         expect(await classifyCategory('', '', '', [])).toBe('general');
     });
+    it('handles single-count ties deterministically', async () => {
+        for (const content of ['food', 'travel', 'photo']) mocks.completion.mockResolvedValueOnce({ choices: [{ message: { content } }] });
+        expect(await classifyCategory('title', 'description', 'comment', [])).toBe('photo');
+    });
     it('returns null on classification failure', async () => {
         mocks.completion.mockRejectedValue(new Error('unavailable'));
         expect(await classifyCategory('', '', '', [])).toBeNull();

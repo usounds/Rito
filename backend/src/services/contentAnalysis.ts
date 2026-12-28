@@ -102,7 +102,8 @@ export async function classifyCategory(
       result[category] = (result[category] || 0) + 1;
       return result;
     }, {});
-    return Object.keys(counts).reduce((left, right) => counts[left] > counts[right] ? left : right);
+    const keys = Object.keys(counts);
+    return keys.reduce((left, right) => (counts[left] > counts[right] ? left : right), keys[0]);
   } catch (error) {
     logger.error(`Classification error: ${error}`);
     return null;

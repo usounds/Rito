@@ -13,6 +13,8 @@ allowBuilds:
 
 # Avoid versions published within the last 24 hours to reduce supply-chain risk.
 minimumReleaseAge: 1440
+blockExoticSubdeps: true
+trustPolicy: no-downgrade
 
 minimumReleaseAgeExclude:
   - '@atcute/bluesky@4.0.6'

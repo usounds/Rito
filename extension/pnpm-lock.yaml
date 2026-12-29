@@ -187,11 +187,7 @@ overrides:
   cross-spawn: ^7.1.1
   postcss: '>=8.5.10'
   esbuild: '>=0.28.1'
-  uuid: '>=11.1.1'
   tmp: '>=0.2.7'
-  shell-quote: ^1.8.4
-  adm-zip: '>=0.6.0'
-  brace-expansion: 1.1.17
 
 importers:
 
@@ -828,8 +824,8 @@ packages:
     resolution: {integrity: sha512-P7VMq265N8+Qgb8o6dPpyGgq4oPa8kLaLKOadQva5Tk+JwPALXRh9TIqN3U4moxXJIUFrMFbgqg9D54FuWpGgQ==}
     engines: {node: '>=20.19.0'}
 
-  cssomnom@0.1.12:
-    resolution: {integrity: sha512-nlsLjRxRN2RPomw3r+e+oD3KQBbEbKK0+oBUATbodf5N38FlOMg/5nqV0CdClNvpVsjFLikD63H6dgKTgeuuUg==}
+  cssomnom@0.1.13:
+    resolution: {integrity: sha512-vK9QTnTYcibHYRZACA+IQXonlEkhuEvngdSqKFS3h2ZWMlV83sgbUvLgFFC+sPq7MRCEi9JlYbFHgwTYK2oXUg==}
     engines: {node: '>=20.0.0'}
 
   data-urls@8.0.0:
@@ -929,8 +925,8 @@ packages:
       picomatch:
         optional: true
 
-  filesize@11.0.40:
-    resolution: {integrity: sha512-3HLUCv/4+4dyqRWhL96lIVFN8sv5oONAz0RpCiRxQnc4TAtSe/gPaASuTmOwP7KIut7v26frdo2rqip7lD0tfQ==}
+  filesize@11.0.41:
+    resolution: {integrity: sha512-Thi2rwWzHrbx/1n0mjKJSRApweZD6CCU/Lo/OkqRC3XkU9cEw4GJijIkONhNvyGfPvIP90v+FrLTUMoBJCIrew==}
     engines: {node: '>= 10.8.0'}
 
   fsevents@2.3.3:
@@ -2025,7 +2021,7 @@ snapshots:
 
   css-what@8.1.0: {}
 
-  cssomnom@0.1.12: {}
+  cssomnom@0.1.13: {}
 
   data-urls@8.0.0:
     dependencies:
@@ -2103,7 +2099,7 @@ snapshots:
     optionalDependencies:
       picomatch: 4.0.7
 
-  filesize@11.0.40: {}
+  filesize@11.0.41: {}
 
   fsevents@2.3.3:
     optional: true
@@ -2234,7 +2230,7 @@ snapshots:
   linkedom@0.18.15:
     dependencies:
       css-select: 7.0.0
-      cssomnom: 0.1.12
+      cssomnom: 0.1.13
       html-escaper: 3.0.3
       htmlparser2: 12.0.0
       uhyphen: 0.2.0
@@ -2603,7 +2599,7 @@ snapshots:
       chokidar: 5.0.0
       consola: 3.4.2
       defu: 6.1.7
-      filesize: 11.0.40
+      filesize: 11.0.41
       giget: 3.3.2
       hookable: 6.1.2
       json5: 2.2.3

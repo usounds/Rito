@@ -8,6 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const backendDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const repoRoot = path.resolve(backendDir, '../..');
 const runId = `${process.pid}-${Date.now()}`;
 const image = process.env.BACKEND_E2E_IMAGE ?? 'rito-backend:e2e';
 if (!/^[a-zA-Z0-9][a-zA-Z0-9._/:@-]{0,255}$/.test(image)) {
@@ -52,9 +53,9 @@ function execDockerBinary(args, execOptions) {
   throw new Error('Docker CLI binary not found in standard system paths');
 }
 
-function runDockerCommand(args, { allowFailure = false } = {}) {
+function runDockerCommand(args, { allowFailure = false, cwd = backendDir } = {}) {
   const execOptions = {
-    cwd: backendDir,
+    cwd,
     encoding: 'utf8',
     maxBuffer: maxCommandBufferBytes,
     shell: false,
@@ -234,7 +235,7 @@ const savedOAuthSession = JSON.stringify({
 
 try {
   if (process.env.BACKEND_E2E_SKIP_BUILD !== '1') {
-    docker('build', '-t', image, '.');
+    runDockerCommand(['build', '-t', image, '-f', 'packages/backend/Dockerfile', '.'], { cwd: repoRoot });
   }
 
   const expectedSourceLengths = JSON.parse(docker(

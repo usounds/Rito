@@ -7,7 +7,7 @@ description: Rust Token Killer (Codex CLI) の使用ガイドラインです。�
 
 > [!IMPORTANT]
 > **AI Agent Instructions (Antigravity 2.0)**:
-> You MUST always prefix your shell/terminal command executions (e.g. `pnpm`, `git`, `wrangler`, etc.) with `rtk` (e.g. `rtk pnpm install`, `rtk git diff`), as this project enforces token-optimized CLI proxying. Do NOT skip or run raw commands directly unless explicitly bypassed with `rtk proxy <cmd>`.
+> You MUST always prefix your shell/terminal command executions (e.g. `pnpm`, `git`, etc.) with `rtk` (e.g. `rtk pnpm install`, `rtk git diff`), as this project enforces token-optimized CLI proxying. Do NOT skip or run raw commands directly unless explicitly bypassed with `rtk proxy <cmd>`.
 
 **Usage**: Token-optimized CLI proxy for shell commands.
 

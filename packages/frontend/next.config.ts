@@ -19,7 +19,7 @@ const nextConfig: NextConfig = {
   },
 
   turbopack: {
-    root: path.resolve('..'),
+    root: path.resolve('../..'),
   },
 
   images: {

@@ -5,13 +5,25 @@ on:
     branches:
       - main
     paths:
-      - 'backend/**'
+      - 'packages/backend/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/docker-backend.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'packages/backend/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
       - '.github/workflows/docker-backend.yml'
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref == 'refs/heads/main' }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   REGISTRY: ghcr.io
@@ -19,7 +31,7 @@ env:
 
 jobs:
   build-and-push:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -34,12 +46,12 @@ jobs:
           persist-credentials: false
 
       - name: Check Prisma schema parity
-        run: cmp backend/prisma/schema.prisma frontend/prisma/schema.prisma
+        run: cmp packages/backend/prisma/schema.prisma packages/frontend/prisma/schema.prisma
 
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          package_json_file: backend/package.json
+          package_json_file: package.json
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -48,19 +60,18 @@ jobs:
           package-manager-cache: false
 
       - name: Install Backend dependencies
-        working-directory: backend
-        run: pnpm install --prefer-offline --frozen-lockfile
+        run: pnpm install --filter backend --prefer-offline --frozen-lockfile
 
       - name: Generate Prisma contract
-        working-directory: backend
+        working-directory: packages/backend
         run: pnpm run prisma:generate
 
       - name: Typecheck Backend
-        working-directory: backend
+        working-directory: packages/backend
         run: pnpm exec tsc --noEmit --noUnusedLocals --noUnusedParameters
 
       - name: Test Backend
-        working-directory: backend
+        working-directory: packages/backend
         run: pnpm test
 
       - name: Set up Docker Buildx
@@ -70,6 +81,7 @@ jobs:
         run: echo "CACHE_IMAGE=$REGISTRY/${IMAGE_NAME,,}:latest" >> "$GITHUB_ENV"
 
       - name: Log in to the Container registry
+        if: github.event_name != 'pull_request'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ${{ env.REGISTRY }}
@@ -89,10 +101,10 @@ jobs:
       - name: Build and push Docker image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
-          context: ./backend
-          file: ./backend/Dockerfile
-          push: true
+          context: .
+          file: ./packages/backend/Dockerfile
+          push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=registry,ref=${{ env.CACHE_IMAGE }}
-          cache-to: type=inline
+          cache-from: ${{ github.event_name != 'pull_request' && format('type=registry,ref={0}', env.CACHE_IMAGE) || '' }}
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=inline' || '' }}

@@ -13,7 +13,6 @@ overrides:
   cross-spawn: "^7.1.1"
   postcss: ">=8.5.10"
   vite: ">=8.2.1"
-  undici: ">=6.23.0"
   hono: ">=4.12.18"
   fast-uri: ">=3.1.2"
   lodash: ">=4.17.24"

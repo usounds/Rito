@@ -16,7 +16,7 @@
     "prisma:migrate": "pnpm exec prisma db migrate --no-advance-ref",
     "prisma:apply": "pnpm exec prisma db update --no-advance-ref",
     "prisma:generate": "pnpm exec prisma contract emit",
-    "docker:build": "docker build -t rito-backend:latest .",
+    "docker:build": "docker build -t rito-backend:latest -f packages/backend/Dockerfile ../..",
     "docker:run": "docker run -it --rm --name rito-backend --env-file .env rito-backend:latest",
     "docker:push": "docker buildx build --platform linux/amd64 -t ghcr.io/usounds/rito-backend:latest . --push",
     "test": "vitest run",

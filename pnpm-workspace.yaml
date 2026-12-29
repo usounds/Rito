@@ -1,23 +1,45 @@
+packages:
+  - 'packages/*'
+
 allowBuilds:
   '@atcute/time-ms': true
+  '@parcel/watcher': true
+  '@swc/core': true
   esbuild: true
   prisma: true
+  sharp: true
+  spawn-sync: true
+  unrs-resolver: true
 
 # Avoid versions published within the last 24 hours to reduce supply-chain risk.
 minimumReleaseAge: 1440
 
+minimumReleaseAgeExclude:
+  - '@atcute/bluesky@4.0.6'
+  - '@atcute/multibase@1.2.1'
+  - '@atpassport/client@1.0.1'
+
 overrides:
   "@mapbox/node-pre-gyp>tar": "^8.0.2"
+  "linkedom>htmlparser2": "^12.0.0"
+  cross-spawn: "^7.1.1"
   minimatch: "^11.0.25"
   "@isaacs/nonrecursive-glob-match": ">=1.1.13"
-  cross-spawn: "^7.1.1"
-  postcss: ">=8.5.10"
+  postcss: ">=8.5.26"
   vite: ">=8.2.1"
-  hono: ">=4.12.18"
+  hono: ">=4.12.21"
   fast-uri: ">=3.1.2"
   lodash: ">=4.17.24"
   find-my-way: ">=9.6.1"
+  sharp: ">=0.35.4"
   valibot: ">=1.4.2"
   "@hono/node-server": ">=1.19.10"
   "@types/pg": ">=8.20.0"
   mysql2: ">=3.23.1"
+  browserslist: ">=4.28.7"
+  esbuild: ">=0.28.1"
+  tmp: ">=0.2.7"
+
+permissions:
+  prisma:
+    skills: true

@@ -16,20 +16,20 @@ Ritoは、Bluesky（AT Protocol）のエコシステムに向けたブックマ�
 - **Database**: PostgreSQL (Prisma ORM)
 
 ## ディレクトリ構造と役割
-- `/backend`: APIサーバー、データベーススキーマ、およびバックエンドロジック。
-- `/frontend`: Next.js アプリケーション。XRPCの実装やUIコンポーネント。
-- `/chrome_extension`: ブラウザからブックマークを容易にするための拡張機能。
+- `/packages/backend`: APIサーバー、データベーススキーマ、およびバックエンドロジック。
+- `/packages/frontend`: Next.js アプリケーション。XRPCの実装やUIコンポーネント。
+- `/packages/extension`: ブラウザからブックマークを容易にするための拡張機能。
 - `/lexicons`: `blue.rito.*` などのカスタムレキシコン定義。
 
 ## 開発ルールと規約
 
 ### 1. パッケージ管理
 - 必ず `pnpm` を使用してください。
-- 依存関係の追加は、それぞれのディレクトリ（`frontend` や `backend`）で行ってください。
+- 依存関係の追加は、それぞれのディレクトリ（`packages/frontend` や `packages/backend`、`packages/extension`）または `pnpm --filter <pkg>` で行ってください。
 
 ### 2. データベース操作 (Prisma)
 - スキーマ変更時は `prisma/schema.prisma` を編集し、マイグレーションを生成してください。
-- `backend/functions` にあるSQL関数は、Prismaのマイグレーションや特定のセットアップスクリプトを通じて適用されます。
+- `packages/backend/functions` にあるSQL関数は、Prismaのマイグレーションや特定のセットアップスクリプトを通じて適用されます。
 
 ### 3. AT Protocol / Lexicon
 - `blue.rito.*` 名前空間のレキシコンを尊重してください。
@@ -55,7 +55,7 @@ Ritoは、Bluesky（AT Protocol）のエコシステムに向けたブックマ�
 ## 特定のワークフロー
 
 ## 特定のワークフロー
-- **ブックマーク取得**: `backend/functions/get_bookmark.sql` などのDB関数が重要なロジックを担っています。
+- **ブックマーク取得**: `packages/backend/functions/get_bookmark.sql` などのDB関数が重要なロジックを担っています。
 - **OAuth**: `HandleOauthClientNode.ts` など、BlueskyのOAuthフローの実装に注意を払ってください。
 
 ## 優先事項

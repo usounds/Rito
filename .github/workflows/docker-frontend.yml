@@ -5,7 +5,10 @@ on:
     branches:
       - main
     paths:
-      - 'frontend/**'
+      - 'packages/frontend/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
       - '.github/workflows/docker-frontend.yml'
   workflow_dispatch:
 
@@ -34,12 +37,12 @@ jobs:
           persist-credentials: false
 
       - name: Check Prisma schema parity
-        run: cmp backend/prisma/schema.prisma frontend/prisma/schema.prisma
+        run: cmp packages/backend/prisma/schema.prisma packages/frontend/prisma/schema.prisma
 
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          package_json_file: frontend/package.json
+          package_json_file: package.json
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -48,23 +51,22 @@ jobs:
           package-manager-cache: false
 
       - name: Install Frontend dependencies
-        working-directory: frontend
-        run: pnpm install --prefer-offline --frozen-lockfile
+        run: pnpm install --filter rito --prefer-offline --frozen-lockfile
 
       - name: Generate Prisma contract
-        working-directory: frontend
+        working-directory: packages/frontend
         run: pnpm run prisma:generate
 
       - name: Lint Frontend
-        working-directory: frontend
+        working-directory: packages/frontend
         run: pnpm run lint
 
       - name: Typecheck Frontend
-        working-directory: frontend
+        working-directory: packages/frontend
         run: pnpm exec tsc --noEmit
 
       - name: Test Frontend
-        working-directory: frontend
+        working-directory: packages/frontend
         run: pnpm test
 
       - name: Set up Docker Buildx
@@ -93,8 +95,8 @@ jobs:
       - name: Build and push Docker image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
-          context: ./frontend
-          file: ./frontend/Dockerfile
+          context: .
+          file: ./packages/frontend/Dockerfile
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

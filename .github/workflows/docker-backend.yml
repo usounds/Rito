@@ -5,7 +5,10 @@ on:
     branches:
       - main
     paths:
-      - 'backend/**'
+      - 'packages/backend/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
       - '.github/workflows/docker-backend.yml'
   workflow_dispatch:
 
@@ -34,12 +37,12 @@ jobs:
           persist-credentials: false
 
       - name: Check Prisma schema parity
-        run: cmp backend/prisma/schema.prisma frontend/prisma/schema.prisma
+        run: cmp packages/backend/prisma/schema.prisma packages/frontend/prisma/schema.prisma
 
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          package_json_file: backend/package.json
+          package_json_file: package.json
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -48,19 +51,18 @@ jobs:
           package-manager-cache: false
 
       - name: Install Backend dependencies
-        working-directory: backend
-        run: pnpm install --prefer-offline --frozen-lockfile
+        run: pnpm install --filter backend --prefer-offline --frozen-lockfile
 
       - name: Generate Prisma contract
-        working-directory: backend
+        working-directory: packages/backend
         run: pnpm run prisma:generate
 
       - name: Typecheck Backend
-        working-directory: backend
+        working-directory: packages/backend
         run: pnpm exec tsc --noEmit --noUnusedLocals --noUnusedParameters
 
       - name: Test Backend
-        working-directory: backend
+        working-directory: packages/backend
         run: pnpm test
 
       - name: Set up Docker Buildx
@@ -89,8 +91,8 @@ jobs:
       - name: Build and push Docker image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
-          context: ./backend
-          file: ./backend/Dockerfile
+          context: .
+          file: ./packages/backend/Dockerfile
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

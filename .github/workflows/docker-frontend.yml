@@ -10,6 +10,7 @@ on:
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - '.github/workflows/docker-frontend.yml'
+      - '.github/scripts/watch-wud-image.sh'
   pull_request:
     branches:
       - main
@@ -19,6 +20,7 @@ on:
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - '.github/workflows/docker-frontend.yml'
+      - '.github/scripts/watch-wud-image.sh'
   workflow_dispatch:
 
 concurrency:
@@ -122,18 +124,4 @@ jobs:
           WUD_API_TOKEN: ${{ secrets.WUD_API_TOKEN }}
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
-        run: |
-          : "${WUD_WEBHOOK_URL:?WUD_WEBHOOK_URL is required}"
-          : "${WUD_API_TOKEN:?WUD_API_TOKEN is required}"
-          : "${CF_ACCESS_CLIENT_ID:?CF_ACCESS_CLIENT_ID is required}"
-          : "${CF_ACCESS_CLIENT_SECRET:?CF_ACCESS_CLIENT_SECRET is required}"
-          status=$(curl --fail --silent --show-error --output /dev/null \
-            --proto '=https' --connect-timeout 10 --max-time 120 \
-            --request POST --header "Authorization: Bearer $WUD_API_TOKEN" \
-            --header "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
-            --header "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
-            --write-out '%{http_code}' -- "$WUD_WEBHOOK_URL")
-          if [[ "$status" != 2?? ]]; then
-            echo "Unexpected WUD response: HTTP $status" >&2
-            exit 1
-          fi
+        run: bash .github/scripts/watch-wud-image.sh

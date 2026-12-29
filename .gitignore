@@ -1,7 +1,7 @@
 # misc
 .DS_Store
 node_modules/
-.pnpm-store/
+**/.pnpm-store/
 *.zip
 
 # antigravity

@@ -1,6 +1,6 @@
 # Node modules & build outputs
 **/node_modules
-.pnpm-store
+**/.pnpm-store
 **/dist
 **/.next
 **/.out

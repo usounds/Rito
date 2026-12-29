@@ -10,11 +10,20 @@ on:
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - '.github/workflows/docker-frontend.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'packages/frontend/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/docker-frontend.yml'
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref == 'refs/heads/main' }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   REGISTRY: ghcr.io
@@ -22,7 +31,7 @@ env:
 
 jobs:
   build-and-push:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -76,6 +85,7 @@ jobs:
         run: echo "CACHE_IMAGE=$REGISTRY/${IMAGE_NAME,,}:latest" >> "$GITHUB_ENV"
 
       - name: Log in to the Container registry
+        if: github.event_name != 'pull_request'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ${{ env.REGISTRY }}
@@ -97,10 +107,10 @@ jobs:
         with:
           context: .
           file: ./packages/frontend/Dockerfile
-          push: true
+          push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=registry,ref=${{ env.CACHE_IMAGE }}
-          cache-to: type=inline
+          cache-from: ${{ github.event_name != 'pull_request' && format('type=registry,ref={0}', env.CACHE_IMAGE) || '' }}
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=inline' || '' }}
           build-args: |
             NEXT_PUBLIC_URL=https://rito.blue

@@ -64,7 +64,27 @@ const nextConfig: NextConfig = {
   },
 
   async headers() {
-    return [];
+    const clickjackingHeaders = [
+      {
+        key: 'Content-Security-Policy',
+        value: "frame-ancestors 'none'",
+      },
+      {
+        key: 'X-Frame-Options',
+        value: 'DENY',
+      },
+    ];
+
+    return [
+      {
+        source: '/api/atpassport/:path*',
+        headers: clickjackingHeaders,
+      },
+      {
+        source: '/((?!api/|_next/static|_next/image).*)',
+        headers: clickjackingHeaders,
+      },
+    ];
   },
 };
 

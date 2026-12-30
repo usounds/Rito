@@ -358,8 +358,8 @@ importers:
         specifier: ^1.1.5
         version: 1.1.5
       '@atpassport/client':
-        specifier: 1.0.1
-        version: 1.0.1(react@19.3.1)
+        specifier: 1.1.0-beta.2
+        version: 1.1.0-beta.2(react@19.3.1)
       '@atproto/api':
         specifier: ^0.34.3
         version: 0.34.3
@@ -679,8 +679,8 @@ packages:
   '@atcute/varint@2.0.3':
     resolution: {integrity: sha512-z+tnyZvNvdDLzfXP2ufY40stWeYBh5U7xs5LKWljSDtL2XenJHDXOBk1suQ8PTibW3Sk0yAejt14YY6VDP8PhA==}
 
-  '@atpassport/client@1.0.1':
-    resolution: {integrity: sha512-an62qkzMGEDqmKeQSXuj866gv9Xx5kNx80tJt00r62o/9FN5mFywEYM4RX/wIyW7ej+ssr8CH1RGQpvEqzIkZQ==}
+  '@atpassport/client@1.1.0-beta.2':
+    resolution: {integrity: sha512-6WMmjD5opy1usn0EgZHmicWU6zag4u7gHmbOJZmn3ojkK0lp4PeSAqPTjKAOY2dTTC/121AMnzPWNNJ3rzLXBQ==}
     engines: {node: '>=20'}
     peerDependencies:
       react: '>=18.0.0'
@@ -5951,7 +5951,7 @@ snapshots:
 
   '@atcute/varint@2.0.3': {}
 
-  '@atpassport/client@1.0.1(react@19.3.1)':
+  '@atpassport/client@1.1.0-beta.2(react@19.3.1)':
     optionalDependencies:
       react: 19.3.1
 

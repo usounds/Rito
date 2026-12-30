@@ -56,6 +56,15 @@ function redirectTo(url: string) {
   window.location.assign(parsed.href);
 }
 
+function isInIframe(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+}
+
 export function Authentication({ lang = 'ja' }: Readonly<{ lang?: string }>) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isBlueskyLoading, setIsBlueskyLoading] = useState<boolean>(false);
@@ -228,6 +237,10 @@ export function Authentication({ lang = 'ja' }: Readonly<{ lang?: string }>) {
   }
 
   async function performAtPassportLogin() {
+    if (isInIframe()) {
+      return;
+    }
+
     setIsAtPassportLoading(true);
 
     try {

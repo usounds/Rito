@@ -19,7 +19,7 @@ trustPolicy: no-downgrade
 minimumReleaseAgeExclude:
   - '@atcute/bluesky@4.0.6'
   - '@atcute/multibase@1.2.1'
-  - '@atpassport/client@1.0.1'
+  - '@atpassport/client@1.1.0-beta.2'
 
 overrides:
   "@mapbox/node-pre-gyp>tar": "^8.0.2"

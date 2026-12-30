@@ -112,7 +112,7 @@ describe('Authentication with FedCM support', () => {
     await user.click(checkbox);
 
     // @passportでログイン ボタンをクリック
-    const passportButton = screen.getByRole('button', { name: /@passportでログイン/i });
+    const passportButton = screen.getByRole('button', { name: AtPassportUI.ja.title });
     await user.click(passportButton);
 
     await waitFor(() => {
@@ -140,7 +140,7 @@ describe('Authentication with FedCM support', () => {
     const checkbox = screen.getByRole('checkbox');
     await user.click(checkbox);
 
-    const passportButton = screen.getByRole('button', { name: /@passportでログイン/i });
+    const passportButton = screen.getByRole('button', { name: AtPassportUI.ja.title });
     await user.click(passportButton);
 
     await waitFor(() => {
@@ -167,7 +167,7 @@ describe('Authentication with FedCM support', () => {
     const checkbox = screen.getByRole('checkbox');
     await user.click(checkbox);
 
-    const passportButton = screen.getByRole('button', { name: /@passportでログイン/i });
+    const passportButton = screen.getByRole('button', { name: AtPassportUI.ja.title });
     await user.click(passportButton);
 
     await waitFor(() => {
@@ -210,7 +210,7 @@ describe('Authentication with FedCM support', () => {
     const checkbox = screen.getByRole('checkbox');
     await user.click(checkbox);
 
-    const passportButton = screen.getByRole('button', { name: /@passportでログイン/i });
+    const passportButton = screen.getByRole('button', { name: AtPassportUI.ja.title });
     await user.click(passportButton);
 
     await waitFor(() => {
@@ -435,7 +435,7 @@ describe('Authentication with FedCM support', () => {
     render(<Authentication lang="ja" />);
 
     await user.click(screen.getByRole('checkbox'));
-    await user.click(screen.getByRole('button', { name: /@passportでログイン/i }));
+    await user.click(screen.getByRole('button', { name: AtPassportUI.ja.title }));
 
     await waitFor(() => {
       expect(mockGenerateAuthUrl).toHaveBeenCalledWith({
@@ -446,6 +446,30 @@ describe('Authentication with FedCM support', () => {
     });
   });
 
+  it('iframe内では@passportログインを開始しない', async () => {
+    const user = userEvent.setup();
+    const originalTop = Object.getOwnPropertyDescriptor(window, 'top');
+    Object.defineProperty(window, 'top', {
+      configurable: true,
+      value: {},
+    });
+
+    try {
+      render(<Authentication lang="ja" />);
+
+      await user.click(screen.getByRole('checkbox'));
+      await user.click(screen.getByRole('button', { name: AtPassportUI.ja.title }));
+
+      expect(mockRequestHandleAssist).not.toHaveBeenCalled();
+      expect(mockGenerateAuthUrl).not.toHaveBeenCalled();
+      expect(window.location.assign).not.toHaveBeenCalled();
+    } finally {
+      if (originalTop) {
+        Object.defineProperty(window, 'top', originalTop);
+      }
+    }
+  });
+
   it('@passportのrequestHandleAssistが例外を投げた場合はエラー通知を表示してボタンを有効化する', async () => {
     const user = userEvent.setup();
     const updateSpy = vi.spyOn(notifications, 'update');
@@ -454,7 +478,7 @@ describe('Authentication with FedCM support', () => {
     render(<Authentication lang="ja" />);
 
     await user.click(screen.getByRole('checkbox'));
-    const passportButton = screen.getByRole('button', { name: /@passportでログイン/i });
+    const passportButton = screen.getByRole('button', { name: AtPassportUI.ja.title });
     await user.click(passportButton);
 
     await waitFor(() => {
